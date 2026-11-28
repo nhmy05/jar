@@ -15,7 +15,7 @@ Not checked yet:
 - A friend adding a note through the edit link on the live site.
 - Resetting a link on the live site.
 
-Built, not live yet: spam limit (step 2), on branch `step-2-spam-limit`. Its table was added to Neon on 2026-11-28.
+Live since 2026-11-28: spam limit (step 2). Its table is in Neon.
 
 Not built: My jars and draft jars (step E), landing sound, fewer repeat picks, tests.
 

@@ -9,7 +9,7 @@ Status (2026-11-28):
 | C | View and edit links, roles | Live. Edit link not yet tried by a friend on the live site |
 | D | Share jar dialog | Live |
 | E | Own jars, My jars, drafts | Not built |
-| F | Spam limit and tests | Spam limit built, not live yet. Tests not built |
+| F | Spam limit and tests | Spam limit live. Tests not built |
 | G | Cleanup | Owner cookie removed. `getJarId()` still finds the home jar and goes when E replaces it |
 
 The sections below are the original plan and decisions, kept for the reasons. Where they differ from the table, the table is right. All questions have been answered.
