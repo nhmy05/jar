@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { accessFromRequest, canEdit } from "@/lib/access";
 import { MAX_DISHES, validateDishInput } from "@/lib/dishes";
+import { rateLimit } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,8 @@ export async function POST(request: Request) {
     } catch (error) {
       return NextResponse.json({ error: error instanceof Error ? error.message : "Please check your dish details." }, { status: 400 });
     }
+    const tooFast = await rateLimit(request, access, "add");
+    if (tooFast) return tooFast;
     const jarId = access.jarId;
     const store = await getStore();
     if ((await store.count(jarId)) >= MAX_DISHES) {

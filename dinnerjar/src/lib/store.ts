@@ -36,6 +36,8 @@ export interface DishStore {
   addMember(jarId: string, userId: string, role: LinkRole): Promise<void>;
   /** The photo itself (a data: URL), or null if the dish has none. Only the photo route asks for this. */
   photo(dishId: string): Promise<string | null>;
+  /** Count one more try in this bucket and return the total in its current time window. */
+  countHit(bucket: string, windowMs: number): Promise<number>;
 }
 
 /** Small fingerprint of a photo. The photo address changes when the photo does, so browsers never show an old one. */
@@ -58,8 +60,8 @@ const toDish = (row: { id: string; name: string; recipeUrl: string | null }, ver
 
 async function postgresStore(): Promise<DishStore> {
   const { db } = await import("@/db");
-  const { jars, dishes, users, jarLinks, jarMembers } = await import("@/db/schema");
-  const { and, asc, count, eq, isNull, ne, sql } = await import("drizzle-orm");
+  const { jars, dishes, users, jarLinks, jarMembers, rateLimits } = await import("@/db/schema");
+  const { and, asc, count, eq, isNull, lt, ne, sql } = await import("drizzle-orm");
 
   /* everything but the photo; the photo's fingerprint is worked out inside the database, so no photo data is sent */
   const light = {
@@ -168,6 +170,25 @@ async function postgresStore(): Promise<DishStore> {
       const [row] = await db.select({ photoUrl: dishes.photoUrl }).from(dishes).where(eq(dishes.id, dishId));
       return row?.photoUrl ?? null;
     },
+    async countHit(bucket, windowMs) {
+      /* one statement, so tries arriving at the same moment are all counted. The database's clock decides. */
+      const end = sql`now() + ${windowMs}::int * interval '1 millisecond'`;
+      const over = sql`${rateLimits.resetAt} <= now()`;
+      const [row] = await db
+        .insert(rateLimits)
+        .values({ bucket, hits: 1, resetAt: end })
+        .onConflictDoUpdate({
+          target: rateLimits.bucket,
+          set: {
+            hits: sql`case when ${over} then 1 else ${rateLimits.hits} + 1 end`,
+            resetAt: sql`case when ${over} then ${end} else ${rateLimits.resetAt} end`,
+          },
+        })
+        .returning({ hits: rateLimits.hits });
+      /* now and then, forget windows that ended long ago */
+      if (row.hits === 1) await db.delete(rateLimits).where(lt(rateLimits.resetAt, sql`now() - interval '1 day'`));
+      return row.hits;
+    },
   };
 }
 
@@ -225,6 +246,8 @@ async function writeAccounts(data: AccountsFile) {
 }
 
 function fileStore(): DishStore {
+  /* local dev runs as one server, so memory is enough here */
+  const hits = new Map<string, { count: number; resetAt: number }>();
   return {
     async sharedJarId() {
       const data = await readFile();
@@ -327,6 +350,13 @@ function fileStore(): DishStore {
         if (dish) return dish.photoUrl;
       }
       return null;
+    },
+    async countHit(bucket, windowMs) {
+      const found = hits.get(bucket);
+      const entry = found && found.resetAt > Date.now() ? found : { count: 0, resetAt: Date.now() + windowMs };
+      entry.count += 1;
+      hits.set(bucket, entry);
+      return entry.count;
     },
   };
 }

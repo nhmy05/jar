@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { accessFromRequest, canEdit } from "@/lib/access";
 import { validateDishInput } from "@/lib/dishes";
+import { rateLimit } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +37,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     } catch (error) {
       return NextResponse.json({ error: error instanceof Error ? error.message : "Please check your dish details." }, { status: 400 });
     }
+    const tooFast = await rateLimit(request, access, "edit");
+    if (tooFast) return tooFast;
     const dish = await (await getStore()).update(access.jarId, id, input);
     if (!dish) return NextResponse.json({ error: "That note isn’t in your jar." }, { status: 404 });
     return NextResponse.json({ dish });

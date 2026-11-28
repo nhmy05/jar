@@ -1,4 +1,4 @@
-import { index, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 /** People who signed in with Google. Link holders never get a row here. */
 export const users = pgTable("dinner_users", {
@@ -65,3 +65,11 @@ export const jarMembers = pgTable(
   },
   (table) => [primaryKey({ columns: [table.jarId, table.userId] })],
 );
+
+/** How many adds or edits each visitor made lately, so nobody can flood a jar. */
+export const rateLimits = pgTable("dinner_rate_limits", {
+  /** jar, action and a fingerprint of the visitor's address (never the address itself) */
+  bucket: text("bucket").primaryKey(),
+  hits: integer("hits").notNull(),
+  resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+});
