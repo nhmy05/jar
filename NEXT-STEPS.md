@@ -15,7 +15,9 @@ Not checked yet:
 - A friend adding a note through the edit link on the live site.
 - Resetting a link on the live site.
 
-Not built: My jars and draft jars (step E), spam limit, landing sound, fewer repeat picks, tests.
+Built, not live yet: spam limit (step 2), on branch `step-2-spam-limit`. Its table was added to Neon on 2026-11-28.
+
+Not built: My jars and draft jars (step E), landing sound, fewer repeat picks, tests.
 
 Known problems:
 - `npm run lint` shows 1 old error: `dinner-jar.tsx` line 110 (state set inside an effect). Typecheck and build pass.
@@ -62,7 +64,7 @@ Done when:
 
 ---
 
-## [ ] Step 2. Spam protection on adding and editing
+## [x] Step 2. Spam protection on adding and editing
 
 Why: anyone with the edit link can add and edit with no speed limit. The hidden 500 cap stops the database filling up, but one person or a script could fill the jar with junk or rename every note in a minute. Edit-link holders can still edit all notes. This only limits how fast. (Step F in PLAN-LOGIN.md.)
 

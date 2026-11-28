@@ -9,7 +9,7 @@ Status (2026-11-28):
 | C | View and edit links, roles | Live. Edit link not yet tried by a friend on the live site |
 | D | Share jar dialog | Live |
 | E | Own jars, My jars, drafts | Not built |
-| F | Spam limit and tests | Not built |
+| F | Spam limit and tests | Spam limit built, not live yet. Tests not built |
 | G | Cleanup | Owner cookie removed. `getJarId()` still finds the home jar and goes when E replaces it |
 
 The sections below are the original plan and decisions, kept for the reasons. Where they differ from the table, the table is right. All questions have been answered.
@@ -115,4 +115,4 @@ Later (not in this plan): invite a named person by email to edit, browse other p
 2. The current live link (`magicjar.vercel.app`) becomes the **view link** of your jar, so it works as a sample jar anyone can try (pick only). Friends who add today lose adding until you send them the edit link. Your existing dishes stay.
 3. Editors can edit **all** notes.
 
-Next: step E, or the spam limit. Ask before starting.
+Next: see NEXT-STEPS.md. Ask before starting.
