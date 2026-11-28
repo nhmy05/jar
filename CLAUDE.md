@@ -5,15 +5,11 @@ Cozy web app. I write dishes I've cooked on paper slips, drop them in a glass ja
 I'm a product manager, not an engineer. Explain things in plain words, keep it short.
 
 ## Starting point
-The app is in `dinnerjar/`. Keep iterating on it. Don't start over. Design files are in `design-refs/`, next to it.
+The app is in `dinnerjar/` and is live at https://magicjar.vercel.app. Keep iterating on it. Don't start over. Design files are in `design-refs/`, next to it. What to build next, and known problems, are in `NEXT-STEPS.md`. The sign-in and sharing plan is in `PLAN-LOGIN.md`.
 
-The app is ahead of some mockups in places: it already has the 50 limit, code for removing dishes, the yellow #FFF9E3, and doodles. Where this file says "prototype", it means an older version called interactive-recipe-bowl-app, which is no longer in this folder. Compare the app with the mockups and tell me where they differ before changing anything.
+Where this file says "prototype", it means an older version called interactive-recipe-bowl-app, which is no longer in this folder.
 
-Not tested yet, so check these first:
-- Does it run? `npm run dev` in `dinnerjar/`, port 3457 in `.claude/launch.json`
-- Does saving work? It uses `.data/jars.json` with no database, or Postgres if DATABASE_URL is set
-- Do slips pile up in the jar?
-- Headline has a period in the app ("Ask the jar."). I wrote it with no period
+Careful: `dinnerjar/.env` holds a database address that appears to be the live one. For local work, start with `DATABASE_URL=""` so test notes stay on this computer.
 
 ## How it works
 - Add: write dish name, optional photo from gallery, optional link. Slip folds twice, drops in jar
@@ -21,7 +17,7 @@ Not tested yet, so check these first:
 - A pulled slip always goes back in the jar
 - No cap on dishes. The jar art looks full at 50; past that it stays looking full and people can keep adding. Only the owner can remove dishes
 - V1 is random pull only. Filters come in V2
-- Soft sound when a slip lands
+- Soft sound when a slip lands (not built yet)
 
 ## Look
 - Jar: realistic round clear glass, like a fish tank or fishbowl. Wide opening, no lid. Use the shape in `design-refs/jar-and-paper.html`
@@ -56,28 +52,24 @@ Copy timing and bend from `design-refs/slip-fold-motion.html` (open it in a brow
 - Put back: the open note shrinks from the picked card to just above the jar, then folds and drops like adding a dish
 
 ## Accounts and data
-Phase 1 (now):
-- One jar, saved in the cloud. I share its link with friends and they can add dishes. No login
-- Friends can add and pick, but not remove. Only I can remove dishes, using a private owner link with a secret key only I have. The shared link never shows the trash button
-- Anyone with the shared link can edit a note (name, link, photo) by clicking it in My dishes (decided 2026-11-04). Removing stays owner only
-- Put a jar id on every dish from day one, so phase 2 needs no rebuild
+Live now (since 2026-11-26):
+- One jar, saved in the cloud. The home page is view only for everyone: they can pick
+- I send an edit link to friends. They can add, and edit any note, with no login. They can't remove
+- Only I can remove dishes and copy or reset the view and edit links, after signing in with Google (the account in OWNER_EMAIL). The old private owner link is gone
+- Put a jar id on every dish from day one
 - Photos stay in the database for now, shrunk before upload so storage stays free
 - The jar starts empty. No starter dishes
 
-Phase 2 (later):
-- Log in (Google). Each person gets their own jar
-- People can view others' jars, and invite others to edit theirs
-- Replaces the old plan of guest jars saved on each device
+Not built yet (see PLAN-LOGIN.md):
+- Each person gets their own jar, a My jars page, and draft jars for guests
+- Later: invite a named person by email, browse other people's jars
 
 ## Tech
-The app now: Next.js 16, React, Tailwind, Drizzle, optional Postgres. The notes suggest Neon for free cloud storage. There is no 3D library yet, and the jar is a drawing (`jar-illustration.tsx`).
-Earlier plan, now out of date: Svelte 5 + Threlte (3D), Rapier (physics), Supabase (login, data, photos), Cloudflare Pages (hosting), installable on phone home screen.
+Next.js 16, React, Tailwind, Drizzle, Postgres on Neon (a local file if there is no DATABASE_URL), Auth.js with Google, Three.js only for the fold motion. The jar is a flat drawing (`jar-illustration.tsx`). Fonts are stored in `public/fonts`. Builds use `next build --webpack`.
 
-Default is to keep this stack. Biggest question: I asked for a realistic 3D jar and real fold motion, and the study uses Three.js. Recommend how to add that here, with the cost of each option, and ask me before adding big pieces. Also not set up yet: git in `dinnerjar/`, Google sign-in, photo storage, free hosting.
+Hosting: code on GitHub (public repo nhmy05/jar), Vercel free plan, every push to `main` updates the site. Database: Neon free plan.
 
-Hosting (decided): code on GitHub, app hosted on Vercel's free plan, connected so every push to GitHub updates the site. Database: Neon free plan. Not GitHub Pages: it can't run the server that saves the shared jar or keeps the owner key secret.
-
-Hidden safety cap: about 500 dishes, never shown, so spam on the shared link can't fill free storage.
+Hidden safety cap: 500 dishes, never shown, so spam can't fill free storage.
 
 Watch for: glass can run slow on old phones, so lower quality automatically on weak ones. Slips can jitter in a pile, so let them rest once settled.
 
@@ -124,13 +116,6 @@ Live motion study: https://claude.ai/artifact/VaR1oG2YwNvX5Uz893DCXu
 (These need my login. I may paste screenshots.)
 
 ## Build order
-1. Get the app running, set up git, compare it to the mockups
-2. Settle the open questions above
-3. Real glass jar with notes that pile up, full at 50
-4. Add flow with fold and drop
-5. Pull flow with unfold, Put back, Pick another
-6. Cloud save for the one shared jar, and its share link (Google sign-in and per-person jars are phase 2)
-7. Hosting, phone install, speed fixes
-8. Portfolio polish
+Steps 1 to 6 (app, jar, add, pull, cloud save, sharing) and hosting are live. Remaining work, including speed fixes and portfolio polish, is in `NEXT-STEPS.md`.
 
 Show me each step working before moving on. Use git, with small commits.
