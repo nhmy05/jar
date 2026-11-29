@@ -88,8 +88,8 @@ const GROUPS: Record<"hero" | "jar", Placement[]> = {
     { art: "lemon", left: "max(30px, min(6%, calc(50% - 420px)))", top: "34px", size: 58, rotate: -12, className: "doodle-wide" },
     { art: "cherries", left: "min(calc(100% - 30px), max(94%, calc(50% + 420px)))", top: "150px", size: 54, rotate: 10, className: "doodle-wide" },
     { art: "sparkle", left: "max(80%, calc(50% + 380px))", top: "92px", size: 30, rotate: 8, className: "doodle-roomy" },
-    { art: "lemon", left: "8%", top: "92px", size: 32, rotate: -12, className: "doodle-phone" },
-    { art: "cherries", left: "90%", top: "36px", size: 34, rotate: 10, className: "doodle-phone" },
+    { art: "lemon", left: "9%", top: "100px", size: 34, rotate: -12, className: "doodle-phone" },
+    { art: "cherries", left: "91%", top: "52px", size: 34, rotate: 10, className: "doodle-phone" },
   ],
   /* around the side notes, which sit halfway between the jar and the page edge */
   jar: [
@@ -102,10 +102,13 @@ const GROUPS: Record<"hero" | "jar", Placement[]> = {
     { art: "egg", left: "calc(75% + var(--jar) / 4 + 30px)", top: "calc(100% - 18px - var(--jar) * .98)", size: 44, rotate: 12, className: "doodle-wide" },
     { art: "mushroom", left: "calc(25% - var(--jar) / 4 + 95px)", top: "calc(100% - 18px - var(--jar) * .13)", size: 46, rotate: -8, className: "doodle-wide" },
     { art: "whisk", left: "min(calc(100% - 30px), calc(75% + var(--jar) / 4 + 150px))", top: "calc(100% - 18px - var(--jar) * .1)", size: 50, rotate: 24, className: "doodle-roomy" },
-    /* small screens: just a few, at uneven heights and distances so they don't line up in two columns */
-    { art: "goldSparkle", left: "66%", top: "calc(100% - 18px - var(--jar) * 1.13)", size: 24, rotate: 0, className: "doodle-small" },
-    { art: "mushroom", left: "12%", top: "calc(100% - 18px - var(--jar) * .2)", size: 34, rotate: -10, className: "doodle-small" },
-    { art: "whisk", left: "85%", top: "calc(100% - 18px - var(--jar) * .05)", size: 38, rotate: 28, className: "doodle-small" },
+    /* small screens: beside the side notes in the top corners */
+    { art: "goldHeart", left: "22px", top: "170px", size: 20, rotate: -8, className: "doodle-small" },
+    { art: "goldSparkle", left: "calc(100% - 26px)", top: "206px", size: 24, rotate: 0, className: "doodle-small" },
+    /* small screens: a few more by the bottom corners and shoulders, clear of the glass */
+    { art: "mushroom", left: "9%", top: "calc(100% - 18px - var(--jar) * .02)", size: 34, rotate: -8, className: "doodle-small" },
+    { art: "whisk", left: "92%", top: "calc(100% - 18px - var(--jar) * .16)", size: 38, rotate: 24, className: "doodle-small" },
+    { art: "egg", left: "93%", top: "calc(100% - 18px - var(--jar) * 1.04)", size: 28, rotate: 12, className: "doodle-small" },
   ],
 };
 
