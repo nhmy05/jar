@@ -8,8 +8,8 @@ Status (2026-11-28):
 | B | Jar ownership | Live (database changes applied 2026-11-25, see `dinnerjar/db-changes-login.sql`) |
 | C | View and edit links, roles | Live. Edit link not yet tried by a friend on the live site |
 | D | Share jar dialog | Live |
-| E1 | Own jar and limits | Built on branch `step-e1-own-jar`, not live |
-| E2 | Title dropdown to switch jars, New jar, delete | Built on branch `step-e2-jar-switcher`, not live |
+| E1 | Own jar and limits | Live (2026-11-29) |
+| E2 | Title dropdown to switch jars, New jar, delete | Live (2026-11-29). Creating and deleting not yet tried on the live site |
 | E3 | Draft jars for guests | Not built |
 | F | Spam limit and tests | Spam limit live. Tests not built |
 | G | Cleanup | Owner cookie removed. `getJarId()` still finds the home jar and goes when E replaces it |

@@ -17,7 +17,7 @@ Not checked yet:
 
 Live since 2026-11-28: spam limit (step 2). Its table is in Neon.
 
-Built, not live: own jar for each signed-in person (step E1), on branch `step-e1-own-jar`, and the jar switcher with new and delete (step E2), on branch `step-e2-jar-switcher` (includes E1).
+Live since 2026-11-29: own jar for each signed-in person (step E1), and the jar switcher with new and delete (step E2).
 
 Not built: My jars and draft jars (step E3), landing sound, fewer repeat picks, tests.
 
