@@ -26,6 +26,14 @@ export interface DishStore {
   claimSharedJar(userId: string): Promise<boolean>;
   /** True when `userId` owns this jar. */
   ownsJar(jarId: string, userId: string): Promise<boolean>;
+  /** The jar this person owns (their first one), or null. */
+  ownedJarId(userId: string): Promise<string | null>;
+  /** Give this person their own jar. If they already have one, that one is returned. */
+  createJar(userId: string): Promise<string>;
+  /** Photos stored outside the home jar: by whoever owns `jarId`, and by everyone together. */
+  photoUsage(jarId: string): Promise<{ byOwner: number; byOthers: number }>;
+  /** True when this dish is in this jar and already has a photo. */
+  hasPhoto(jarId: string, dishId: string): Promise<boolean>;
   /** The jar and role a share link key opens, or null if the key is unknown or reset. */
   jarForKey(key: string): Promise<{ jarId: string; role: LinkRole } | null>;
   /** The jar's two share links, created the first time they're asked for. */
@@ -61,7 +69,7 @@ const toDish = (row: { id: string; name: string; recipeUrl: string | null }, ver
 async function postgresStore(): Promise<DishStore> {
   const { db } = await import("@/db");
   const { jars, dishes, users, jarLinks, jarMembers, rateLimits } = await import("@/db/schema");
-  const { and, asc, count, eq, isNull, lt, ne, sql } = await import("drizzle-orm");
+  const { and, asc, count, eq, isNotNull, isNull, lt, ne, sql } = await import("drizzle-orm");
 
   /* everything but the photo; the photo's fingerprint is worked out inside the database, so no photo data is sent */
   const light = {
@@ -71,7 +79,7 @@ async function postgresStore(): Promise<DishStore> {
     version: sql<string | null>`left(md5(${dishes.photoUrl}), 8)`,
   };
 
-  return {
+  const store: DishStore = {
     async sharedJarId() {
       const [oldest] = await db.select({ id: jars.id }).from(jars).orderBy(asc(jars.createdAt)).limit(1);
       if (oldest) return oldest.id;
@@ -130,6 +138,35 @@ async function postgresStore(): Promise<DishStore> {
     async ownsJar(jarId, userId) {
       const [row] = await db.select({ ownerId: jars.ownerId }).from(jars).where(eq(jars.id, jarId));
       return row?.ownerId === userId;
+    },
+    async ownedJarId(userId) {
+      const [row] = await db.select({ id: jars.id }).from(jars).where(eq(jars.ownerId, userId)).orderBy(asc(jars.createdAt)).limit(1);
+      return row?.id ?? null;
+    },
+    async createJar(userId) {
+      /* the home jar must exist first, so a new person's jar can never become the oldest one */
+      await store.sharedJarId();
+      const found = await store.ownedJarId(userId);
+      if (found) return found;
+      const [jar] = await db.insert(jars).values({ ownerId: userId }).returning({ id: jars.id });
+      return jar.id;
+    },
+    async photoUsage(jarId) {
+      const home = await store.sharedJarId();
+      const [jar] = await db.select({ ownerId: jars.ownerId }).from(jars).where(eq(jars.id, jarId));
+      const [row] = await db
+        .select({
+          byOwner: sql<number>`count(*) filter (where ${jars.ownerId} = ${jar?.ownerId ?? null})`.mapWith(Number),
+          byOthers: count(),
+        })
+        .from(dishes)
+        .innerJoin(jars, eq(dishes.jarId, jars.id))
+        .where(and(ne(jars.id, home), isNotNull(dishes.photoUrl)));
+      return { byOwner: row?.byOwner ?? 0, byOthers: Number(row?.byOthers ?? 0) };
+    },
+    async hasPhoto(jarId, dishId) {
+      const [row] = await db.select({ id: dishes.id }).from(dishes).where(and(eq(dishes.id, dishId), eq(dishes.jarId, jarId), isNotNull(dishes.photoUrl)));
+      return !!row;
     },
     async jarForKey(key) {
       const [row] = await db
@@ -190,6 +227,7 @@ async function postgresStore(): Promise<DishStore> {
       return row.hits;
     },
   };
+  return store;
 }
 
 /* ---------- Local file store (dev without a database; data lives in .data/jars.json) ---------- */
@@ -248,7 +286,7 @@ async function writeAccounts(data: AccountsFile) {
 function fileStore(): DishStore {
   /* local dev runs as one server, so memory is enough here */
   const hits = new Map<string, { count: number; resetAt: number }>();
-  return {
+  const store: DishStore = {
     async sharedJarId() {
       const data = await readFile();
       const [first] = Object.keys(data);
@@ -316,6 +354,38 @@ function fileStore(): DishStore {
     async ownsJar(jarId, userId) {
       return (await readAccounts()).owners[jarId] === userId;
     },
+    async ownedJarId(userId) {
+      const { owners } = await readAccounts();
+      return Object.keys(await readFile()).find((jarId) => owners[jarId] === userId) ?? null;
+    },
+    async createJar(userId) {
+      await store.sharedJarId();
+      const found = await store.ownedJarId(userId);
+      if (found) return found;
+      const data = await readFile();
+      const jarId = randomUUID();
+      data[jarId] = [];
+      await writeFile(data);
+      const accounts = await readAccounts();
+      accounts.owners[jarId] = userId;
+      await writeAccounts(accounts);
+      return jarId;
+    },
+    async photoUsage(jarId) {
+      const home = await store.sharedJarId();
+      const { owners } = await readAccounts();
+      let byOwner = 0, byOthers = 0;
+      for (const [id, list] of Object.entries(await readFile())) {
+        if (id === home) continue;
+        const photos = list.filter((dish) => dish.photoUrl).length;
+        byOthers += photos;
+        if (owners[id] === owners[jarId]) byOwner += photos;
+      }
+      return { byOwner, byOthers };
+    },
+    async hasPhoto(jarId, dishId) {
+      return !!(await readFile())[jarId]?.some((dish) => dish.id === dishId && dish.photoUrl);
+    },
     async jarForKey(key) {
       const link = (await readAccounts()).links.find((item) => item.key === key && !item.revoked);
       return link ? { jarId: link.jarId, role: link.role } : null;
@@ -359,6 +429,7 @@ function fileStore(): DishStore {
       return entry.count;
     },
   };
+  return store;
 }
 
 let storePromise: Promise<DishStore> | null = null;

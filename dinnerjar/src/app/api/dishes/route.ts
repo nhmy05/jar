@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { accessFromRequest, canEdit } from "@/lib/access";
-import { MAX_DISHES, validateDishInput } from "@/lib/dishes";
+import { accessFromRequest, canEdit, currentUserId } from "@/lib/access";
+import { validateDishInput } from "@/lib/dishes";
+import { NO_MORE_PHOTOS, dishCap, photosFull } from "@/lib/limits";
 import { rateLimit } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
 
@@ -14,7 +15,10 @@ export async function GET(request: Request) {
     const access = await accessFromRequest(request);
     if (!access) return NextResponse.json(NO_JAR, { status: 404 });
     const dishes = await (await getStore()).list(access.jarId);
-    return NextResponse.json({ dishes, role: access.role }, { headers: { "Cache-Control": "private, no-store" } });
+    /* a signed-in person looking at the home jar without a jar of their own can start one */
+    const uid = await currentUserId();
+    const canStart = !!uid && !request.headers.get("x-jar-key") && access.role !== "owner";
+    return NextResponse.json({ dishes, role: access.role, max: await dishCap(access.jarId), canStart }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Could not load the jar:", error);
     return NextResponse.json({ error: "We couldn’t open your jar. Please try again in a moment." }, { status: 500 });
@@ -45,8 +49,11 @@ export async function POST(request: Request) {
     if (tooFast) return tooFast;
     const jarId = access.jarId;
     const store = await getStore();
-    if ((await store.count(jarId)) >= MAX_DISHES) {
+    if ((await store.count(jarId)) >= (await dishCap(jarId))) {
       return NextResponse.json({ error: "The jar is full. Take a note out to make room." }, { status: 409 });
+    }
+    if (input.photoUrl && (await photosFull(jarId))) {
+      return NextResponse.json({ error: NO_MORE_PHOTOS }, { status: 409 });
     }
     const dish = await store.add(jarId, { ...input, photoUrl: input.photoUrl ?? null });
     return NextResponse.json({ dish }, { status: 201 });

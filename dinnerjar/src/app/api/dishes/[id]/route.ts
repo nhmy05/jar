@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { accessFromRequest, canEdit } from "@/lib/access";
 import { validateDishInput } from "@/lib/dishes";
 import { rateLimit } from "@/lib/rate-limit";
+import { NO_MORE_PHOTOS, photosFull } from "@/lib/limits";
 import { getStore } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -39,7 +40,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
     const tooFast = await rateLimit(request, access, "edit");
     if (tooFast) return tooFast;
-    const dish = await (await getStore()).update(access.jarId, id, input);
+    const store = await getStore();
+    /* only a photo on a note that had none adds to the count; swapping a photo doesn't */
+    if (input.photoUrl && !(await store.hasPhoto(access.jarId, id)) && (await photosFull(access.jarId))) {
+      return NextResponse.json({ error: NO_MORE_PHOTOS }, { status: 409 });
+    }
+    const dish = await store.update(access.jarId, id, input);
     if (!dish) return NextResponse.json({ error: "That note isn’t in your jar." }, { status: 404 });
     return NextResponse.json({ dish });
   } catch (error) {

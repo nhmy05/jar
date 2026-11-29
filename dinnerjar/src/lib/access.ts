@@ -16,12 +16,14 @@ export async function currentUserId(): Promise<string | null> {
 
 /**
  * Which jar, and what this visitor may do in it.
- * With a share-link key: that link's jar and role. Without one: the shared jar, view only.
+ * With a share-link key: that link's jar and role. Without one: your own jar if you're signed in
+ * and have one, otherwise the home jar, view only.
  * Whoever is signed in as the jar's owner is the owner either way.
  * Returns null when the key opens nothing.
  */
 export async function resolveAccess(key: string | null | undefined): Promise<Access | null> {
   const store = await getStore();
+  const uid = await currentUserId();
   let jarId: string;
   let role: Role = "view";
   if (key) {
@@ -30,9 +32,8 @@ export async function resolveAccess(key: string | null | undefined): Promise<Acc
     jarId = link.jarId;
     role = link.role;
   } else {
-    jarId = await getJarId();
+    jarId = (uid && (await store.ownedJarId(uid))) || (await getJarId());
   }
-  const uid = await currentUserId();
   if (uid && (await store.ownsJar(jarId, uid))) role = "owner";
   return { jarId, role };
 }

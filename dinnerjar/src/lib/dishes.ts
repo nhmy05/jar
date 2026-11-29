@@ -12,6 +12,11 @@ export const JAR_FULL_AT = 50;
 /** Hidden safety cap so spam on the shared link can't fill free storage. Never shown to people. */
 export const MAX_DISHES = 500;
 
+/** Hidden caps for every jar except the home jar, so other people's jars can't fill free storage. */
+export const OTHER_MAX_DISHES = 100;
+export const OTHER_PHOTOS_PER_PERSON = 30;
+export const OTHER_PHOTOS_TOTAL = 1000;
+
 /** New jars start empty. */
 export const STARTER_DISHES: { name: string }[] = [];
 

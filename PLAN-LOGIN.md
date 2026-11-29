@@ -8,11 +8,17 @@ Status (2026-11-28):
 | B | Jar ownership | Live (database changes applied 2026-11-25, see `dinnerjar/db-changes-login.sql`) |
 | C | View and edit links, roles | Live. Edit link not yet tried by a friend on the live site |
 | D | Share jar dialog | Live |
-| E | Own jars, My jars, drafts | Not built |
+| E1 | Own jar and limits | Built on branch `step-e1-own-jar`, not live |
+| E2 | My jars page, New jar | Not built |
+| E3 | Draft jars for guests | Not built |
 | F | Spam limit and tests | Spam limit live. Tests not built |
 | G | Cleanup | Owner cookie removed. `getJarId()` still finds the home jar and goes when E replaces it |
 
 The sections below are the original plan and decisions, kept for the reasons. Where they differ from the table, the table is right. All questions have been answered.
+
+## Limits for jars other than the home jar (agreed 2026-11-28)
+
+Hidden, never shown. 3 jars per person (applies from E2), 100 dishes per jar, 30 photos per person, 1,000 photos across all other jars. The spam limit applies to everyone except the home jar's owner. The home jar keeps the 500 cap.
 
 ## What changes for people
 

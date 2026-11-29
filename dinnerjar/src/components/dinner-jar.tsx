@@ -40,6 +40,11 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
   const isOwner = role === "owner";
   const canEdit = role !== "view";
   const api = <T,>(url: string, init?: RequestInit) => apiRequest<T>(url, init, jarKey);
+  /** the most dishes this jar holds (never shown) */
+  const [max, setMax] = useState(MAX_DISHES);
+  /** signed in, but without a jar of their own yet */
+  const [canStart, setCanStart] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [savingDish, setSavingDish] = useState(false);
   const [connectionError, setConnectionError] = useState("");
@@ -72,8 +77,8 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    apiRequest<{ dishes: Dish[]; role?: "view" | "edit" | "owner" }>("/api/dishes", { signal: controller.signal }, jarKey)
-      .then((data) => { setDishes(data.dishes); setRole(data.role ?? "view"); setConnectionError(""); })
+    apiRequest<{ dishes: Dish[]; role?: "view" | "edit" | "owner"; max?: number; canStart?: boolean }>("/api/dishes", { signal: controller.signal }, jarKey)
+      .then((data) => { setDishes(data.dishes); setRole(data.role ?? "view"); setMax(data.max ?? MAX_DISHES); setCanStart(!!data.canStart); setConnectionError(""); })
       .catch((error) => { if (error.name !== "AbortError") setConnectionError(error.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
@@ -114,6 +119,24 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
     if (modal === "picked") putBack();
     else if (modal === "edit") setModal("collection");
     else if (phase === "idle") setModal(null);
+  }
+
+  async function startJar() {
+    if (starting) return;
+    setStarting(true);
+    setActionError("");
+    try {
+      await api<{ ok: true }>("/api/jar", { method: "POST" });
+      setSelected(null);
+      setLoading(true);
+      setReload((value) => value + 1);
+      setToastTone("ok");
+      setToast("Your jar is ready.");
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "Couldn’t start your jar. Please try again.");
+    } finally {
+      setStarting(false);
+    }
   }
 
   async function saveDish(input: NewDish) {
@@ -229,7 +252,7 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
   }
 
   const isBusy = loading || phase !== "idle" || savingDish;
-  const isFull = dishes.length >= MAX_DISHES;
+  const isFull = dishes.length >= max;
   const isEmpty = !loading && dishes.length === 0;
 
   return <div className="dinner-app">
@@ -263,6 +286,7 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
         <Doodles group="actions" />
         <div className="action-buttons">
           {canEdit && <button className="button button-secondary" onClick={() => setModal("add")} disabled={isBusy || isFull || !!connectionError}><Icon name="plus" size={19} />Add a dish</button>}
+          {canStart && <button className="button button-secondary" onClick={() => void startJar()} disabled={isBusy || starting || !!connectionError}><Icon name="plus" size={19} />Start your jar</button>}
           <button className="button button-primary pick-button" onClick={() => void pickDish()} disabled={isBusy || isEmpty || !!connectionError}><Icon name={phase === "pulling" ? "refresh" : "shuffle"} size={19} className={phase === "pulling" ? "spin" : ""} />{phase === "pulling" ? "Reaching in…" : "Pick a dish"}</button>
         </div>
         {(isFull || isEmpty) && <p className="action-caption">{isFull ? "The jar is full. Take a note out in My dishes to make room." : canEdit ? "The jar is empty. Add the first dish you’ve cooked." : "The jar is empty."}</p>}

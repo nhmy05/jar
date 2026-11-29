@@ -17,7 +17,9 @@ Not checked yet:
 
 Live since 2026-11-28: spam limit (step 2). Its table is in Neon.
 
-Not built: My jars and draft jars (step E), landing sound, fewer repeat picks, tests.
+Built, not live: own jar for each signed-in person (step E1), on branch `step-e1-own-jar`.
+
+Not built: My jars and draft jars (steps E2, E3), landing sound, fewer repeat picks, tests.
 
 Known problems:
 - `npm run lint` shows 1 old error: `dinner-jar.tsx` line 110 (state set inside an effect). Typecheck and build pass.
