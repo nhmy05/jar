@@ -329,7 +329,6 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
       </section>
 
       <div className="jar-actions">
-        <Doodles group="actions" />
         <div className="action-buttons">
           {canEdit && <button className="button button-secondary" onClick={() => setModal("add")} disabled={isBusy || isFull || !!connectionError}><Icon name="plus" size={19} />Add a dish</button>}
           {canStart && <button className="button button-secondary" onClick={() => void startJar()} disabled={isBusy || starting || !!connectionError}><Icon name="plus" size={19} />Start your jar</button>}

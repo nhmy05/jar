@@ -37,7 +37,7 @@ svg { flex-shrink: 0; }
 @media (max-width: 1100px) { .doodle-roomy { display: none; } }
 /* on small screens most jar doodles hide; a heart and a sparkle stay beside the side notes */
 .doodle-small { display: none; }
-@media (max-width: 860px) { .doodles-jar .doodle:not(.doodle-small) { display: none; } .doodles-jar .doodle-small, .doodles-actions .doodle-small { display: block; } }
+@media (max-width: 860px) { .doodles-jar .doodle:not(.doodle-small) { display: none; } .doodles-jar .doodle-small { display: block; } }
 @media (max-width: 640px) { .doodle-wide { display: none; } .doodle-phone { display: block; } }
 .doodle { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); animation: doodle-bob 7s ease-in-out infinite; }
 @keyframes doodle-bob { 0%, 100% { transform: translate(-50%, -50%) rotate(var(--r)); } 50% { transform: translate(-50%, calc(-50% - 5px)) rotate(calc(var(--r) + 3deg)); } }
