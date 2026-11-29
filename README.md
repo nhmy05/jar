@@ -1,4 +1,4 @@
-# The Dinner Jar
+# The Magic Jar
 
 *Can't decide? Ask the jar.* Write dishes you've cooked and loved on paper slips, fold them into a glass jar, and pull one out at random whenever you need a cooking idea.
 

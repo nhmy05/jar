@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const alt = "The Dinner Jar: Can’t decide? Ask the jar.";
+export const alt = "The Magic Jar: Can’t decide? Ask the jar.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -17,7 +17,7 @@ export default function OpenGraphImage() {
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 76, color: "#3d4a33", fontWeight: 700 }}>Can’t decide?</div>
           <div style={{ fontSize: 76, color: "#46603A", fontStyle: "italic", fontWeight: 700 }}>Ask the jar</div>
-          <div style={{ fontSize: 30, color: "#6b6a55", marginTop: 24 }}>the dinner jar</div>
+          <div style={{ fontSize: 30, color: "#6b6a55", marginTop: 24 }}>the magic jar</div>
         </div>
       </div>
     ),

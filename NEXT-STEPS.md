@@ -1,4 +1,4 @@
-# Next steps for the dinner jar
+# Next steps for the magic jar
 
 The app is live at https://magicjar.vercel.app. Read CLAUDE.md first. This file lists what to build next, in order.
 
