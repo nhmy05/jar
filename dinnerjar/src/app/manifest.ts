@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "The Dinner Jar",
-    short_name: "Dinner Jar",
+    name: "The Magic Jar",
+    short_name: "Magic Jar",
     description: "Can’t decide? Ask the jar.",
     start_url: "/",
     display: "standalone",

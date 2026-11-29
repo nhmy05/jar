@@ -234,7 +234,7 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
 
   return <div className="dinner-app">
     <header className="site-header">
-      <Link className="brand" href="/" aria-label="The dinner jar home"><JarLogo /><span>the dinner jar<span className="brand-period">.</span></span></Link>
+      <Link className="brand" href="/" aria-label="The magic jar home"><JarLogo /><span>the magic jar<span className="brand-period">.</span></span></Link>
       <nav className="header-nav" aria-label="Main navigation">
         <button className="collection-button" onClick={() => setModal("collection")} disabled={isBusy}><Icon name="book" size={17} /><span>My dishes</span><span className="collection-count">{dishes.length}</span></button>
         <AccountButton disabled={isBusy} onShare={isOwner ? () => setModal("share") : undefined} />
@@ -249,7 +249,7 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
         <p>Write down dishes you’ve cooked and loved, fold them in,<br className="desktop-break" /> and pull one out whenever you need an idea.</p>
       </section>
 
-      <section className="jar-scene" aria-label="Your dinner jar">
+      <section className="jar-scene" aria-label="Your magic jar">
         <Doodles group="jar" />
         <div className="scene-note note-left" aria-hidden="true"><span>every dish<br />you’ve loved</span><svg width="110" height="70" viewBox="0 0 110 70" fill="none"><path d="M8 6c-1 40 52 56 92 30m-9 .4 9-.4-4.1 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
         <div className="scene-note note-right" aria-hidden="true"><svg width="62" height="54" viewBox="0 0 62 54" fill="none"><path d="M56 8C37-1 15 14 19 35m-4-5 4 7 6-4" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg><span>dishes<br />to try</span></div>

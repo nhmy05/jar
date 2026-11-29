@@ -74,7 +74,7 @@ Hidden safety cap: 500 dishes, never shown, so spam can't fill free storage.
 Watch for: glass can run slow on old phones, so lower quality automatically on weak ones. Slips can jitter in a pile, so let them rest once settled.
 
 ## Decided (2026-11-04)
-1. Name: "the dinner jar", in the mockup's serif brand style (DM Serif Display, gold end mark). Swap the bowl logo for a jar. "Bowl" becomes "jar" everywhere
+1. Name: "the magic jar" (changed 2026-11-29 from "the dinner jar", to match the magicjar.vercel.app address; folder and code names stay `dinnerjar`), in the mockup's serif brand style (DM Serif Display, gold end mark). Swap the bowl logo for a jar. "Bowl" becomes "jar" everywhere
 2. Yellow: #FDFAE9 (replaces #FFF9E3)
 3. Background: mix. The mockup's handwritten side notes and gold sparkles, plus a few of the app's food doodles, used sparingly so the jar stays the star
 4. Wording, exact (paper is called "note" everywhere):

@@ -8,13 +8,13 @@ const preloadFonts = ["dm-sans-v17-latin", "dm-serif-display-v17-latin", "dm-ser
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3457"),
-  title: "The Dinner Jar",
+  title: "The Magic Jar",
   description: "A glass jar of dishes you’ve cooked and loved. Write one on a note, drop it in, and pull one out when you can’t decide what to make.",
-  applicationName: "The Dinner Jar",
+  applicationName: "The Magic Jar",
   icons: { icon: "/icon.svg", apple: "/apple-icon.png" },
-  openGraph: { title: "The Dinner Jar", description: "Can’t decide? Ask the jar.", siteName: "The Dinner Jar", type: "website" },
-  twitter: { card: "summary_large_image", title: "The Dinner Jar", description: "Can’t decide? Ask the jar." },
-  appleWebApp: { capable: true, title: "Dinner Jar", statusBarStyle: "default" },
+  openGraph: { title: "The Magic Jar", description: "Can’t decide? Ask the jar.", siteName: "The Magic Jar", type: "website" },
+  twitter: { card: "summary_large_image", title: "The Magic Jar", description: "Can’t decide? Ask the jar." },
+  appleWebApp: { capable: true, title: "Magic Jar", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#FDFAE9" };
