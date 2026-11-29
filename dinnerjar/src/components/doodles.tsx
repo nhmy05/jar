@@ -104,7 +104,7 @@ const GROUPS: Record<"hero" | "jar", Placement[]> = {
     { art: "whisk", left: "min(calc(100% - 30px), calc(75% + var(--jar) / 4 + 150px))", top: "calc(100% - 18px - var(--jar) * .1)", size: 50, rotate: 24, className: "doodle-roomy" },
     /* small screens: just a few, at uneven heights and distances so they don't line up in two columns */
     { art: "goldSparkle", left: "66%", top: "calc(100% - 18px - var(--jar) * 1.13)", size: 24, rotate: 0, className: "doodle-small" },
-    { art: "mushroom", left: "12%", top: "calc(100% - 18px - var(--jar) * .36)", size: 34, rotate: -10, className: "doodle-small" },
+    { art: "mushroom", left: "12%", top: "calc(100% - 18px - var(--jar) * .2)", size: 34, rotate: -10, className: "doodle-small" },
     { art: "whisk", left: "85%", top: "calc(100% - 18px - var(--jar) * .05)", size: 38, rotate: 28, className: "doodle-small" },
   ],
 };
