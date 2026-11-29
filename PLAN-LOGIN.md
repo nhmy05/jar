@@ -9,7 +9,7 @@ Status (2026-11-28):
 | C | View and edit links, roles | Live. Edit link not yet tried by a friend on the live site |
 | D | Share jar dialog | Live |
 | E1 | Own jar and limits | Built on branch `step-e1-own-jar`, not live |
-| E2 | My jars page, New jar | Not built |
+| E2 | Title dropdown to switch jars, New jar, delete | Built on branch `step-e2-jar-switcher`, not live |
 | E3 | Draft jars for guests | Not built |
 | F | Spam limit and tests | Spam limit live. Tests not built |
 | G | Cleanup | Owner cookie removed. `getJarId()` still finds the home jar and goes when E replaces it |
@@ -19,6 +19,13 @@ The sections below are the original plan and decisions, kept for the reasons. Wh
 ## Limits for jars other than the home jar (agreed 2026-11-28)
 
 Hidden, never shown. 3 jars per person (applies from E2), 100 dishes per jar, 30 photos per person, 1,000 photos across all other jars. The spam limit applies to everyone except the home jar's owner. The home jar keeps the 500 cap.
+
+## Jar switcher (agreed 2026-11-29, replaces the My jars page)
+
+- The header title is the open jar's name (default "the dinner jar", up to 24 characters). Signed-in people get a dropdown: Yours, Shared with you, New jar. Jar names in the dropdown use the serif font.
+- Own jars have "Delete this jar" (with a confirm popup). The home jar can't be deleted. Shared jars have "Remove from my list".
+- Resetting a share link also removes that jar from the lists of people who used it.
+- The site owner has no jar, dish, photo or speed limits in any of their own jars.
 
 ## What changes for people
 

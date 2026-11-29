@@ -2,12 +2,13 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 import type { Dish } from "@/lib/dishes";
+import { DEFAULT_JAR_NAME, type LinkRole, type OwnJar, type SharedJar } from "@/lib/jars";
 
 type NewDish = { name: string; recipeUrl: string | null; photoUrl: string | null };
 /** photoUrl undefined = keep the photo the dish already has */
 type DishChanges = { name: string; recipeUrl: string | null; photoUrl: string | null | undefined };
 
-export type LinkRole = "view" | "edit";
+export type { LinkRole };
 
 export type GoogleProfile = { googleId: string; email: string; name: string | null; picture: string | null };
 
@@ -28,8 +29,18 @@ export interface DishStore {
   ownsJar(jarId: string, userId: string): Promise<boolean>;
   /** The jar this person owns (their first one), or null. */
   ownedJarId(userId: string): Promise<string | null>;
-  /** Give this person their own jar. If they already have one, that one is returned. */
-  createJar(userId: string): Promise<string>;
+  /** Make a new jar for this person. No name means the default title. */
+  createJar(userId: string, name: string | null): Promise<string>;
+  /** A jar's title and owner, or null if there is no such jar. */
+  jarInfo(jarId: string): Promise<{ ownerId: string | null; name: string } | null>;
+  /** The jars this person owns (oldest first) and the ones shared with them. */
+  listJars(userId: string): Promise<{ own: OwnJar[]; shared: SharedJar[] }>;
+  /** Delete a jar with its dishes, links and members. */
+  deleteJar(jarId: string): Promise<void>;
+  /** The role a remembered member has on this jar, or null. */
+  memberRole(jarId: string, userId: string): Promise<LinkRole | null>;
+  /** Take a shared jar off this person's list. The jar itself is untouched. */
+  removeMember(jarId: string, userId: string): Promise<void>;
   /** Photos stored outside the home jar: by whoever owns `jarId`, and by everyone together. */
   photoUsage(jarId: string): Promise<{ byOwner: number; byOthers: number }>;
   /** True when this dish is in this jar and already has a photo. */
@@ -143,17 +154,50 @@ async function postgresStore(): Promise<DishStore> {
       const [row] = await db.select({ id: jars.id }).from(jars).where(eq(jars.ownerId, userId)).orderBy(asc(jars.createdAt)).limit(1);
       return row?.id ?? null;
     },
-    async createJar(userId) {
+    async createJar(userId, name) {
       /* the home jar must exist first, so a new person's jar can never become the oldest one */
       await store.sharedJarId();
-      const found = await store.ownedJarId(userId);
-      if (found) return found;
-      const [jar] = await db.insert(jars).values({ ownerId: userId }).returning({ id: jars.id });
+      const [jar] = await db.insert(jars).values({ ownerId: userId, name }).returning({ id: jars.id });
       return jar.id;
+    },
+    async jarInfo(jarId) {
+      const [row] = await db.select({ ownerId: jars.ownerId, name: jars.name }).from(jars).where(eq(jars.id, jarId));
+      return row ? { ownerId: row.ownerId, name: row.name ?? DEFAULT_JAR_NAME } : null;
+    },
+    async listJars(userId) {
+      const own = await db
+        .select({ id: jars.id, name: jars.name, count: count(dishes.id) })
+        .from(jars)
+        .leftJoin(dishes, eq(dishes.jarId, jars.id))
+        .where(eq(jars.ownerId, userId))
+        .groupBy(jars.id)
+        .orderBy(asc(jars.createdAt));
+      const shared = await db
+        .select({ id: jars.id, name: jars.name, role: jarMembers.role, ownerId: jars.ownerId })
+        .from(jarMembers)
+        .innerJoin(jars, eq(jarMembers.jarId, jars.id))
+        .where(eq(jarMembers.userId, userId))
+        .orderBy(asc(jarMembers.createdAt));
+      return {
+        own: own.map((jar) => ({ id: jar.id, name: jar.name ?? DEFAULT_JAR_NAME, count: Number(jar.count) })),
+        shared: shared.filter((jar) => jar.ownerId !== userId).map((jar) => ({ id: jar.id, name: jar.name ?? DEFAULT_JAR_NAME, role: jar.role })),
+      };
+    },
+    async deleteJar(jarId) {
+      /* dishes, links and members go with it (the database cascades) */
+      await db.delete(jars).where(eq(jars.id, jarId));
+    },
+    async memberRole(jarId, userId) {
+      const [row] = await db.select({ role: jarMembers.role }).from(jarMembers).where(and(eq(jarMembers.jarId, jarId), eq(jarMembers.userId, userId)));
+      return row?.role ?? null;
+    },
+    async removeMember(jarId, userId) {
+      await db.delete(jarMembers).where(and(eq(jarMembers.jarId, jarId), eq(jarMembers.userId, userId)));
     },
     async photoUsage(jarId) {
       const home = await store.sharedJarId();
       const [jar] = await db.select({ ownerId: jars.ownerId }).from(jars).where(eq(jars.id, jarId));
+      const siteOwner = (await store.jarInfo(home))?.ownerId ?? null;
       const [row] = await db
         .select({
           byOwner: sql<number>`count(*) filter (where ${jars.ownerId} = ${jar?.ownerId ?? null})`.mapWith(Number),
@@ -161,7 +205,7 @@ async function postgresStore(): Promise<DishStore> {
         })
         .from(dishes)
         .innerJoin(jars, eq(dishes.jarId, jars.id))
-        .where(and(ne(jars.id, home), isNotNull(dishes.photoUrl)));
+        .where(and(ne(jars.id, home), siteOwner ? sql`${jars.ownerId} is distinct from ${siteOwner}` : undefined, isNotNull(dishes.photoUrl)));
       return { byOwner: row?.byOwner ?? 0, byOthers: Number(row?.byOthers ?? 0) };
     },
     async hasPhoto(jarId, dishId) {
@@ -189,6 +233,8 @@ async function postgresStore(): Promise<DishStore> {
     },
     async resetLink(jarId, role) {
       await db.update(jarLinks).set({ revokedAt: new Date() }).where(and(eq(jarLinks.jarId, jarId), eq(jarLinks.role, role), isNull(jarLinks.revokedAt)));
+      /* people remembered through the old link lose the jar from their list too */
+      await db.delete(jarMembers).where(and(eq(jarMembers.jarId, jarId), eq(jarMembers.role, role)));
       const key = newKey();
       await db.insert(jarLinks).values({ jarId, role, key });
       return key;
@@ -259,6 +305,7 @@ async function writeFile(data: FileData) {
 type AccountsFile = {
   users: (GoogleProfile & { id: string })[];
   owners: Record<string, string>;
+  names: Record<string, string>;
   links: { jarId: string; role: LinkRole; key: string; revoked?: boolean }[];
   members: { jarId: string; userId: string; role: LinkRole }[];
 };
@@ -267,11 +314,11 @@ const ACCOUNTS_FILE = path.join(process.cwd(), ".data", "accounts.json");
 async function readAccounts(): Promise<AccountsFile> {
   try {
     const data = JSON.parse(await fs.readFile(ACCOUNTS_FILE, "utf8")) as Partial<AccountsFile>;
-    return { users: data.users ?? [], owners: data.owners ?? {}, links: data.links ?? [], members: data.members ?? [] };
+    return { users: data.users ?? [], owners: data.owners ?? {}, names: data.names ?? {}, links: data.links ?? [], members: data.members ?? [] };
   } catch (error) {
     /* only a missing file means "empty": any other problem must not end with the records being overwritten */
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    return { users: [], owners: {}, links: [], members: [] };
+    return { users: [], owners: {}, names: {}, links: [], members: [] };
   }
 }
 
@@ -358,25 +405,60 @@ function fileStore(): DishStore {
       const { owners } = await readAccounts();
       return Object.keys(await readFile()).find((jarId) => owners[jarId] === userId) ?? null;
     },
-    async createJar(userId) {
+    async createJar(userId, name) {
       await store.sharedJarId();
-      const found = await store.ownedJarId(userId);
-      if (found) return found;
       const data = await readFile();
       const jarId = randomUUID();
       data[jarId] = [];
       await writeFile(data);
       const accounts = await readAccounts();
       accounts.owners[jarId] = userId;
+      if (name) accounts.names[jarId] = name;
       await writeAccounts(accounts);
       return jarId;
+    },
+    async jarInfo(jarId) {
+      if (!(jarId in (await readFile()))) return null;
+      const { owners, names } = await readAccounts();
+      return { ownerId: owners[jarId] ?? null, name: names[jarId] ?? DEFAULT_JAR_NAME };
+    },
+    async listJars(userId) {
+      const data = await readFile();
+      const { owners, names, members } = await readAccounts();
+      const title = (id: string) => names[id] ?? DEFAULT_JAR_NAME;
+      return {
+        own: Object.keys(data).filter((id) => owners[id] === userId).map((id) => ({ id, name: title(id), count: data[id].length })),
+        shared: members
+          .filter((item) => item.userId === userId && item.jarId in data && owners[item.jarId] !== userId)
+          .map((item) => ({ id: item.jarId, name: title(item.jarId), role: item.role })),
+      };
+    },
+    async deleteJar(jarId) {
+      const data = await readFile();
+      delete data[jarId];
+      await writeFile(data);
+      const accounts = await readAccounts();
+      delete accounts.owners[jarId];
+      delete accounts.names[jarId];
+      accounts.links = accounts.links.filter((item) => item.jarId !== jarId);
+      accounts.members = accounts.members.filter((item) => item.jarId !== jarId);
+      await writeAccounts(accounts);
+    },
+    async memberRole(jarId, userId) {
+      return (await readAccounts()).members.find((item) => item.jarId === jarId && item.userId === userId)?.role ?? null;
+    },
+    async removeMember(jarId, userId) {
+      const data = await readAccounts();
+      data.members = data.members.filter((item) => item.jarId !== jarId || item.userId !== userId);
+      await writeAccounts(data);
     },
     async photoUsage(jarId) {
       const home = await store.sharedJarId();
       const { owners } = await readAccounts();
+      const siteOwner = owners[home];
       let byOwner = 0, byOthers = 0;
       for (const [id, list] of Object.entries(await readFile())) {
-        if (id === home) continue;
+        if (id === home || (siteOwner && owners[id] === siteOwner)) continue;
         const photos = list.filter((dish) => dish.photoUrl).length;
         byOthers += photos;
         if (owners[id] === owners[jarId]) byOwner += photos;
@@ -402,6 +484,7 @@ function fileStore(): DishStore {
     async resetLink(jarId, role) {
       const data = await readAccounts();
       for (const item of data.links) if (item.jarId === jarId && item.role === role) item.revoked = true;
+      data.members = data.members.filter((item) => item.jarId !== jarId || item.role !== role);
       const key = newKey();
       data.links.push({ jarId, role, key });
       await writeAccounts(data);

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { accessFromRequest, canEdit, currentUserId } from "@/lib/access";
 import { validateDishInput } from "@/lib/dishes";
-import { NO_MORE_PHOTOS, dishCap, photosFull } from "@/lib/limits";
+import { DEFAULT_JAR_NAME } from "@/lib/jars";
+import { NO_MORE_PHOTOS, dishCap, isHomeJar, photosFull } from "@/lib/limits";
 import { rateLimit } from "@/lib/rate-limit";
 import { getStore } from "@/lib/store";
 
@@ -17,8 +18,10 @@ export async function GET(request: Request) {
     const dishes = await (await getStore()).list(access.jarId);
     /* a signed-in person looking at the home jar without a jar of their own can start one */
     const uid = await currentUserId();
-    const canStart = !!uid && !request.headers.get("x-jar-key") && access.role !== "owner";
-    return NextResponse.json({ dishes, role: access.role, max: await dishCap(access.jarId), canStart }, { headers: { "Cache-Control": "private, no-store" } });
+    const canStart = !!uid && !request.headers.get("x-jar-key") && !request.headers.get("x-jar-id") && access.role !== "owner";
+    const info = await (await getStore()).jarInfo(access.jarId);
+    const jar = { id: access.jarId, name: info?.name ?? DEFAULT_JAR_NAME, isHome: await isHomeJar(access.jarId) };
+    return NextResponse.json({ dishes, role: access.role, max: await dishCap(access.jarId), canStart, jar }, { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     console.error("Could not load the jar:", error);
     return NextResponse.json({ error: "We couldn’t open your jar. Please try again in a moment." }, { status: 500 });

@@ -2,12 +2,13 @@
 
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
+import { jarHeaders } from "@/lib/jar-headers";
 
 type Links = { view: string; edit: string };
 
-async function request<T>(init: RequestInit | undefined, jarKey?: string): Promise<T> {
+async function request<T>(init: RequestInit | undefined, jar: Record<string, string>): Promise<T> {
   const headers = new Headers(init?.headers);
-  if (jarKey) headers.set("x-jar-key", jarKey);
+  for (const [name, value] of Object.entries(jar)) headers.set(name, value);
   const response = await fetch("/api/jar/links", { cache: "no-store", credentials: "same-origin", ...init, headers });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Something slipped. Let’s try that again.");
@@ -22,7 +23,7 @@ const ACCESS: Record<LinkRole, { label: string; help: string; icon: "eye" | "edi
 };
 
 /** Owner only: choose what the link allows, copy it, or reset it so its old address stops working. */
-export function ShareDialog({ jarKey }: { jarKey?: string }) {
+export function ShareDialog({ jarKey, jarId }: { jarKey?: string; jarId?: string }) {
   const [links, setLinks] = useState<Links | null>(null);
   const [error, setError] = useState("");
   const [role, setRole] = useState<LinkRole>("view");
@@ -34,11 +35,11 @@ export function ShareDialog({ jarKey }: { jarKey?: string }) {
 
   useEffect(() => {
     let live = true;
-    request<Links>(undefined, jarKey)
+    request<Links>(undefined, jarHeaders(jarKey, jarId))
       .then((data) => { if (live) setLinks(data); })
       .catch((problem) => { if (live) setError(problem instanceof Error ? problem.message : "Couldn’t load the links."); });
     return () => { live = false; };
-  }, [jarKey]);
+  }, [jarKey, jarId]);
 
   const address = (key: string) => `${window.location.origin}/j/${key}`;
 
@@ -73,7 +74,7 @@ export function ShareDialog({ jarKey }: { jarKey?: string }) {
     setBusy(true);
     setError("");
     try {
-      setLinks(await request<Links>({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role }) }, jarKey));
+      setLinks(await request<Links>({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ role }) }, jarHeaders(jarKey, jarId)));
       setConfirming(false);
       setCopied(false);
       setShowLink(false);

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { topSpot, type JarPhase } from "@/components/jar-illustration";
 import { FOLD_SECONDS, type FoldMotion } from "@/components/folding-note";
@@ -14,32 +14,42 @@ import { ShareDialog } from "@/components/share-dialog";
 import { AccountButton } from "@/components/account-button";
 import { DishForm, type NewDish } from "@/components/dish-form";
 import { DishCollection } from "@/components/dish-collection";
-import { Doodles, JarLogo } from "@/components/doodles";
+import { Doodles } from "@/components/doodles";
+import { JarSwitcher, type CurrentJar } from "@/components/jar-switcher";
+import { ConfirmJar, NewJarForm } from "@/components/jar-dialogs";
+import { jarHeaders } from "@/lib/jar-headers";
+import { DEFAULT_JAR_NAME, type JarList } from "@/lib/jars";
 import { Icon } from "@/components/icons";
 import { MAX_DISHES, isWebUrl, type Dish } from "@/lib/dishes";
 
-type Modal = "add" | "edit" | "collection" | "picked" | "help" | "share" | null;
+type Modal = "add" | "edit" | "collection" | "picked" | "help" | "share" | "new-jar" | "delete-jar" | "remove-jar" | null;
+
+/* a message to show after moving to another page, e.g. once a jar is deleted */
+const NOTICE_KEY = "dinnerjar-notice";
 
 /* if the motion can't run (no WebGL, script failed to load), carry on anyway */
 const MOTION_SAFETY_MS = FOLD_SECONDS * 1000 + 4000;
 
-async function apiRequest<T>(url: string, init?: RequestInit, jarKey?: string): Promise<T> {
+async function apiRequest<T>(url: string, init?: RequestInit, jar: Record<string, string> = {}): Promise<T> {
   const headers = new Headers(init?.headers);
-  if (jarKey) headers.set("x-jar-key", jarKey);
+  for (const [name, value] of Object.entries(jar)) headers.set(name, value);
   const response = await fetch(url, { cache: "no-store", credentials: "same-origin", ...init, headers });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || "Something slipped. Let’s try that again.");
   return data as T;
 }
 
-/** jarKey: the share-link key when opened from /j/<key>; none means the shared home jar. */
-export function DinnerJar({ jarKey }: { jarKey?: string }) {
+/** jarKey: opened from a share link (/j/<key>). jarId: picked from the title dropdown (/jar/<id>). Neither: the home page. */
+export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }) {
+  const router = useRouter();
+  const [jar, setJar] = useState<CurrentJar | null>(null);
+  const [jarList, setJarList] = useState<JarList | null>(null);
   const [dishes, setDishes] = useState<Dish[]>([]);
   /** what this visitor may do: view = look and pick, edit = also add and change, owner = also remove */
   const [role, setRole] = useState<"view" | "edit" | "owner">("view");
   const isOwner = role === "owner";
   const canEdit = role !== "view";
-  const api = <T,>(url: string, init?: RequestInit) => apiRequest<T>(url, init, jarKey);
+  const api = <T,>(url: string, init?: RequestInit) => apiRequest<T>(url, init, jarHeaders(jarKey, jarId));
   /** the most dishes this jar holds (never shown) */
   const [max, setMax] = useState(MAX_DISHES);
   /** signed in, but without a jar of their own yet */
@@ -77,12 +87,35 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
-    apiRequest<{ dishes: Dish[]; role?: "view" | "edit" | "owner"; max?: number; canStart?: boolean }>("/api/dishes", { signal: controller.signal }, jarKey)
-      .then((data) => { setDishes(data.dishes); setRole(data.role ?? "view"); setMax(data.max ?? MAX_DISHES); setCanStart(!!data.canStart); setConnectionError(""); })
+    apiRequest<{ dishes: Dish[]; role?: "view" | "edit" | "owner"; max?: number; canStart?: boolean; jar?: CurrentJar }>("/api/dishes", { signal: controller.signal }, jarHeaders(jarKey, jarId))
+      .then((data) => { setDishes(data.dishes); setRole(data.role ?? "view"); setMax(data.max ?? MAX_DISHES); setCanStart(!!data.canStart); setJar(data.jar ?? null); setConnectionError(""); })
       .catch((error) => { if (error.name !== "AbortError") setConnectionError(error.message); })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [reload, jarKey]);
+  }, [reload, jarKey, jarId]);
+
+  /* the title dropdown's list; fetched again when this jar or its count changes. Guests get an empty one. */
+  useEffect(() => {
+    const controller = new AbortController();
+    apiRequest<JarList>("/api/jars", { signal: controller.signal })
+      /* a request cancelled halfway can come back empty: ignore it */
+      .then((data) => { if (!controller.signal.aborted && data.own && data.shared) setJarList(data); })
+      .catch(() => {});
+    return () => controller.abort();
+  }, [reload, dishes.length]);
+
+  useEffect(() => {
+    const id = requestAnimationFrame(() => {
+      try {
+        const notice = sessionStorage.getItem(NOTICE_KEY);
+        if (!notice) return;
+        sessionStorage.removeItem(NOTICE_KEY);
+        setToastTone("removed");
+        setToast(notice);
+      } catch {}
+    });
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -126,7 +159,7 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
     setStarting(true);
     setActionError("");
     try {
-      await api<{ ok: true }>("/api/jar", { method: "POST" });
+      await api<{ id: string }>("/api/jar", { method: "POST" });
       setSelected(null);
       setLoading(true);
       setReload((value) => value + 1);
@@ -137,6 +170,19 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
     } finally {
       setStarting(false);
     }
+  }
+
+  async function createJar(name: string) {
+    const { id } = await apiRequest<{ id: string }>("/api/jar", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+    router.push(`/jar/${id}`);
+  }
+
+  /** Delete this jar, or take a shared one off your list, then start fresh on the home page. */
+  async function leaveJar(url: string, notice: string) {
+    /* by id, so it also works for a jar opened through its link or on the home page */
+    await apiRequest<{ ok: true }>(url, { method: "DELETE" }, jarKey ? { "x-jar-key": jarKey } : { "x-jar-id": jar?.id ?? "" });
+    try { sessionStorage.setItem(NOTICE_KEY, notice); } catch {}
+    window.location.assign("/");
   }
 
   async function saveDish(input: NewDish) {
@@ -257,10 +303,10 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
 
   return <div className="dinner-app">
     <header className="site-header">
-      <Link className="brand" href="/" aria-label="The dinner jar home"><JarLogo /><span>the dinner jar<span className="brand-period">.</span></span></Link>
+      <JarSwitcher name={jar?.name ?? DEFAULT_JAR_NAME} current={jar} list={jarList} isOwner={isOwner} disabled={isBusy} onNew={() => setModal("new-jar")} onDelete={() => setModal("delete-jar")} onRemove={() => setModal("remove-jar")} />
       <nav className="header-nav" aria-label="Main navigation">
         <button className="collection-button" onClick={() => setModal("collection")} disabled={isBusy}><Icon name="book" size={17} /><span>My dishes</span><span className="collection-count">{dishes.length}</span></button>
-        <AccountButton disabled={isBusy} onShare={isOwner ? () => setModal("share") : undefined} />
+        <AccountButton disabled={isBusy} onShare={isOwner ? () => setModal("share") : undefined} onNewJar={jarList?.homeId && jarList.canCreate ? () => setModal("new-jar") : undefined} />
       </nav>
     </header>
     {/* <GuestStrip /> returns with step E: until then there is no "your own jar" to sign in for */}
@@ -317,7 +363,10 @@ export function DinnerJar({ jarKey }: { jarKey?: string }) {
         <button className="button button-primary" onClick={() => void pickDish()}><Icon name="shuffle" size={17} />Pick another</button>
       </div>
     </Dialog>}
-    {modal === "share" && <Dialog key="share" labelId="share-title" onClose={closeModal} className="share-dialog"><ShareDialog jarKey={jarKey} /></Dialog>}
+    {modal === "share" && <Dialog key="share" labelId="share-title" onClose={closeModal} className="share-dialog"><ShareDialog jarKey={jarKey} jarId={jarId} /></Dialog>}
+    {modal === "new-jar" && <Dialog key="new-jar" labelId="new-jar-title" onClose={closeModal} className="add-dialog"><NewJarForm onCreate={createJar} /></Dialog>}
+    {modal === "delete-jar" && jar && <Dialog key="delete-jar" labelId="confirm-jar-title" onClose={closeModal} className="confirm-dialog"><ConfirmJar title={`Delete ${jar.name}?`} text={dishes.length ? `Its ${dishes.length} ${dishes.length === 1 ? "dish" : "dishes"} and share links will be gone for good.` : "The jar and its share links will be gone for good."} action="Delete jar" onCancel={closeModal} onConfirm={() => leaveJar("/api/jar", `${jar.name} is deleted.`)} /></Dialog>}
+    {modal === "remove-jar" && jar && <Dialog key="remove-jar" labelId="confirm-jar-title" onClose={closeModal} className="confirm-dialog"><ConfirmJar title={`Remove ${jar.name}?`} text="It leaves your list. Opening the share link again brings it back." action="Remove" onCancel={closeModal} onConfirm={() => leaveJar("/api/jar/membership", `${jar.name} is off your list.`)} /></Dialog>}
     {modal === "help" && <Dialog key="help" labelId="help-title" onClose={closeModal} className="help-dialog">
       <h2 id="help-title">How the jar works</h2>
       <ol className="help-steps">
