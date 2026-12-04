@@ -73,6 +73,17 @@ svg { flex-shrink: 0; }
 .confirm-actions .button { flex: 1; padding: 0 12px; }
 .confirm-dialog h2 { padding-right: 28px; overflow-wrap: anywhere; }
 .button-danger { background: #a0523a; border-color: #a0523a; color: #fffdf2; }
+.header-title { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; }
+/* a round plus beside the title; its label shows on hover or keyboard focus */
+.start-jar { position: relative; flex-shrink: 0; width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--paper); border: 1px solid #e3d6a8; color: var(--green); }
+.start-jar:hover:not(:disabled) { background: #fffdf4; border-color: #e0d29c; }
+.start-jar > span { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); white-space: nowrap; padding: 3px 9px; border-radius: 6px; background: var(--ink); color: #fffdf2; font-size: 12px; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.start-jar:focus-visible > span { opacity: 1; }
+@media (hover: hover) { .start-jar:hover > span { opacity: 1; } }
+/* if starting a jar fails, the message hangs under the title, floating over the page so nothing moves */
+.start-error { position: absolute; left: 0; top: calc(100% + 10px); z-index: 20; display: flex; align-items: center; gap: 8px; width: max-content; max-width: min(320px, calc(100vw - 32px)); padding: 6px 8px 6px 14px; border: 1px solid #efcfb8; border-radius: 12px; background: #fff1e6; box-shadow: 0 8px 24px rgba(69, 64, 47, .14); font-size: 13px; }
+.start-error p { margin: 0; }
+.header-title:has(.start-error) .start-jar > span { display: none; }
 .header-nav { display: flex; align-items: center; gap: 18px; }
 .help-round { display: inline-flex; position: absolute; right: 0; top: 50%; transform: translateY(-50%); z-index: 3; width: 30px; height: 30px; padding: 0; border-radius: 50%; background: #fffcf0; border: 1px solid var(--line); color: var(--ink-soft); font-family: var(--font-serif), Georgia, serif; font-size: 17px; line-height: 1; justify-content: center; align-items: center; }
 .signin-button { background: var(--green); color: #fff; border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 500; white-space: nowrap; transition: transform .2s; }
@@ -304,6 +315,7 @@ svg { flex-shrink: 0; }
   .brand-mark { width: 30px; height: 30px; }
   .brand .brand-period { margin-left: -5px; }
   .jar-switcher { gap: 5px; }
+  .header-title { gap: 8px; }
   .brand-chevron { margin-left: 4px; }
   .help-link:not(.account-link),   .header-nav { gap: 12px; }
   .collection-button > span:first-of-type { display: none; }
@@ -338,6 +350,14 @@ svg { flex-shrink: 0; }
   .picked-dialog { padding: 24px 6px 8px; align-self: center; }
   .picked-caption h2 { font-size: 38px; }
   .toast { bottom: 16px; font-size: 12px; }
+}
+/* very narrow phones: make room so the title isn't cut off beside the plus */
+@media (max-width: 360px) {
+  .site-header:has(.start-jar), .site-header:has(.start-jar) .header-nav { gap: 6px; }
+  .header-title:has(.start-jar) { gap: 5px; }
+  .header-title:has(.start-jar) .brand { font-size: 18px; }
+  .header-title:has(.start-jar) .brand-mark { width: 24px; height: 24px; }
+  .header-title .start-jar { width: 24px; height: 24px; }
 }
 @media (min-width: 641px) and (max-height: 820px) {
   .site-header { height: 72px; }

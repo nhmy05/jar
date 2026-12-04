@@ -55,6 +55,7 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
   /** signed in, but without a jar of their own yet */
   const [canStart, setCanStart] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [startError, setStartError] = useState("");
   const [loading, setLoading] = useState(true);
   const [savingDish, setSavingDish] = useState(false);
   const [connectionError, setConnectionError] = useState("");
@@ -157,7 +158,7 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
   async function startJar() {
     if (starting) return;
     setStarting(true);
-    setActionError("");
+    setStartError("");
     try {
       await api<{ id: string }>("/api/jar", { method: "POST" });
       setSelected(null);
@@ -166,7 +167,7 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
       setToastTone("ok");
       setToast("Your jar is ready.");
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : "Couldn’t start your jar. Please try again.");
+      setStartError(error instanceof Error ? error.message : "Couldn’t start your jar. Please try again.");
     } finally {
       setStarting(false);
     }
@@ -303,7 +304,11 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
 
   return <div className="dinner-app">
     <header className="site-header">
-      <JarSwitcher name={jar?.name ?? DEFAULT_JAR_NAME} current={jar} list={jarList} isOwner={isOwner} disabled={isBusy} onNew={() => setModal("new-jar")} onDelete={() => setModal("delete-jar")} onRemove={() => setModal("remove-jar")} />
+      <div className="header-title">
+        <JarSwitcher name={jar?.name ?? DEFAULT_JAR_NAME} current={jar} list={jarList} isOwner={isOwner} disabled={isBusy} onNew={() => setModal("new-jar")} onDelete={() => setModal("delete-jar")} onRemove={() => setModal("remove-jar")} />
+        {canStart && <button className="start-jar" onClick={() => void startJar()} disabled={isBusy || starting || !!connectionError} aria-label="Start your jar"><Icon name="plus" size={15} /><span aria-hidden="true">Start your jar</span></button>}
+        {startError && <div className="start-error" role="alert"><p>{startError}</p><button className="icon-button" aria-label="Dismiss error" onClick={() => setStartError("")}><Icon name="close" size={16} /></button></div>}
+      </div>
       <nav className="header-nav" aria-label="Main navigation">
         <button className="collection-button" onClick={() => setModal("collection")} disabled={isBusy}><Icon name="book" size={17} /><span>My dishes</span><span className="collection-count">{dishes.length}</span></button>
         <AccountButton disabled={isBusy} onShare={isOwner ? () => setModal("share") : undefined} onNewJar={jarList?.homeId && jarList.canCreate ? () => setModal("new-jar") : undefined} />
@@ -331,7 +336,6 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
       <div className="jar-actions">
         <div className="action-buttons">
           {canEdit && <button className="button button-secondary" onClick={() => setModal("add")} disabled={isBusy || isFull || !!connectionError}><Icon name="plus" size={19} />Add a dish</button>}
-          {canStart && <button className="button button-secondary" onClick={() => void startJar()} disabled={isBusy || starting || !!connectionError}><Icon name="plus" size={19} />Start your jar</button>}
           <button className="button button-primary pick-button" onClick={() => void pickDish()} disabled={isBusy || isEmpty || !!connectionError}><Icon name={phase === "pulling" ? "refresh" : "shuffle"} size={19} className={phase === "pulling" ? "spin" : ""} />{phase === "pulling" ? "Reaching in…" : "Pick a dish"}</button>
         </div>
         {(isFull || isEmpty) && <p className="action-caption">{isFull ? "The jar is full. Take a note out in My dishes to make room." : canEdit ? "The jar is empty. Add the first dish you’ve cooked." : "The jar is empty."}</p>}
