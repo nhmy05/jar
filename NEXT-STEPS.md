@@ -19,7 +19,9 @@ Live since 2026-11-28: spam limit (step 2). Its table is in Neon.
 
 Live since 2026-11-29: own jar for each signed-in person (step E1), and the jar switcher with new and delete (step E2).
 
-Not built: My jars and draft jars (step E3), landing sound, fewer repeat picks, tests.
+Not built: My jars and draft jars (step E3), fewer repeat picks, tests.
+
+Dropped (2026-12-05): the soft sound when a note lands (old step 3). Don't build it.
 
 Known problems:
 - `npm run lint` shows 1 old error: `dinner-jar.tsx` line 110 (state set inside an effect). Typecheck and build pass.
@@ -40,6 +42,7 @@ Leftover chores for me:
 - Ask me before adding a new paid or outside service, or changing the Neon database shape.
 - Explain in plain words. I'm a PM, not an engineer.
 - When a step is done, tick it here: change `[ ]` to `[x]`.
+- Two places track work. The PRD (a Claude Doc, not in this repo) is what to build and why: one line per item, ticked when it's live. This file is how to build it: steps you tick as you finish them. Don't copy the PRD in here; I'll paste the parts a step needs.
 
 ---
 
@@ -77,20 +80,6 @@ What to do:
 - The signed-in owner skips the limit.
 
 Done when: going over the limit locally shows the message, and normal use never hits it.
-
----
-
-## [ ] Step 3. Soft sound when a note lands
-
-Why: it's in CLAUDE.md ("Soft sound when a slip lands") but not built. No audio exists in the app yet.
-
-What to do:
-- Play a soft paper tap when a note lands in the jar (after adding, and on Put back). Time it to the landing in the fold motion (about 2.9s in, see CLAUDE.md Motion).
-- Prefer making the sound in code with the Web Audio API, so there's no sound file to license. If that sounds fake, suggest a free sound file and tell me its license.
-- Quiet by default. No sound if the fold motion is skipped (no WebGL or reduced motion).
-- Ask me if a mute button is needed, and where it would go.
-
-Done when: I hear it land on laptop and phone, and it isn't annoying after 5 adds in a row.
 
 ---
 
@@ -167,6 +156,58 @@ What to do:
 - Track page views plus 3 events: dish added, dish picked, Pick another.
 
 Done when: I can see the numbers in a dashboard after a few test visits on the live site.
+
+---
+
+## [ ] Step 10. Pick error: don't move the Pick a dish button
+
+Why: when a pick fails, the error bar appears under the buttons and pushes the layout, so Pick a dish jumps up. The bar also has no Try again, only ×. (Canvas: 1g and "1g → Option A".)
+
+What to do:
+- Show the pick error in the counter pill's spot under the jar ("13 dishes to choose from"), same size and place, so nothing else moves. Pale red pill, alert icon, "That note got away." and a small Try again button inside it.
+- Try again runs the pick again. A successful pick, or a few seconds of no action, brings the dish count back.
+- Leave the "jar won't load" error (`connectionError`) as it is for now.
+- Check it at 390 px wide and on desktop.
+
+Done when: the Pick a dish button stays in exactly the same place with and without the error (compare two screenshots), and Try again picks a dish.
+
+---
+
+## [ ] Step 11. Wider "added" toast, on one line
+
+Why: on phones the toast ("Grandma's congee is in the jar.") wraps to 3 lines in a narrow box and overlaps the bottom of the buttons. (Canvas: 2e and "2e → Wider toast, one line".)
+
+What to do:
+- On phones, make `.toast` almost full width (about 16 px from each edge), one line, with long dish names cut with "…".
+- Keep it below the buttons, never on top of them.
+- Same for the other toasts (saved, removed, jar deleted).
+
+Done when: adding a dish with a 30-character name shows a one-line toast at 390 px wide, clear of the buttons.
+
+---
+
+## [ ] Step 12. Hide Pick another when the jar has 1 dish
+
+Why: decided in the PRD. With one dish, Pick another just shows the same note again.
+
+What to do:
+- In the picked note, hide Pick another when the jar holds 1 dish. Put back stays, centred.
+- Show it again as soon as there are 2 or more.
+
+Done when: with 1 dish only Put back shows; after adding a second, both show.
+
+---
+
+## [ ] Step 13. Add https:// to recipe links typed without it
+
+Why: "recipe.com/padthai" is refused today with "Please use a recipe link starting with https://". People rarely type the https part.
+
+What to do:
+- If the link has no `http://` or `https://`, add `https://` in front before checking it, in the add/edit form and in `validateDishInput` on the server.
+- Still refuse things that aren't links after that (no dot in the address, spaces).
+- Show the fixed link in the field when saving, so people see what was saved.
+
+Done when: "recipe.com/padthai" saves as "https://recipe.com/padthai" and opens; "pad thai" is still refused with a friendly message.
 
 ---
 
