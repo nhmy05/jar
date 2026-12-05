@@ -19,7 +19,9 @@ Live since 2026-11-28: spam limit (step 2). Its table is in Neon.
 
 Live since 2026-11-29: own jar for each signed-in person (step E1), and the jar switcher with new and delete (step E2).
 
-Not built: My jars and draft jars (step E3), landing sound, fewer repeat picks, tests.
+Not built: My jars and draft jars (step E3), fewer repeat picks, tests.
+
+Dropped (2026-12-05): the soft sound when a note lands (old step 3). Don't build it.
 
 Known problems:
 - `npm run lint` shows 1 old error: `dinner-jar.tsx` line 110 (state set inside an effect). Typecheck and build pass.
@@ -40,6 +42,7 @@ Leftover chores for me:
 - Ask me before adding a new paid or outside service, or changing the Neon database shape.
 - Explain in plain words. I'm a PM, not an engineer.
 - When a step is done, tick it here: change `[ ]` to `[x]`.
+- Two places track work. The PRD (a Claude Doc, not in this repo) is what to build and why: one line per item, ticked when it's live. This file is how to build it: steps you tick as you finish them. Don't copy the PRD in here; I'll paste the parts a step needs.
 
 ---
 
@@ -77,20 +80,6 @@ What to do:
 - The signed-in owner skips the limit.
 
 Done when: going over the limit locally shows the message, and normal use never hits it.
-
----
-
-## [ ] Step 3. Soft sound when a note lands
-
-Why: it's in CLAUDE.md ("Soft sound when a slip lands") but not built. No audio exists in the app yet.
-
-What to do:
-- Play a soft paper tap when a note lands in the jar (after adding, and on Put back). Time it to the landing in the fold motion (about 2.9s in, see CLAUDE.md Motion).
-- Prefer making the sound in code with the Web Audio API, so there's no sound file to license. If that sounds fake, suggest a free sound file and tell me its license.
-- Quiet by default. No sound if the fold motion is skipped (no WebGL or reduced motion).
-- Ask me if a mute button is needed, and where it would go.
-
-Done when: I hear it land on laptop and phone, and it isn't annoying after 5 adds in a row.
 
 ---
 

@@ -17,7 +17,6 @@ Careful: `dinnerjar/.env` holds a database address that appears to be the live o
 - A pulled slip always goes back in the jar
 - No cap on dishes. The jar art looks full at 50; past that it stays looking full and people can keep adding. Only the owner can remove dishes
 - V1 is random pull only. Filters come in V2
-- Soft sound when a slip lands (not built yet)
 
 ## Look
 - Jar: realistic round clear glass, like a fish tank or fishbowl. Wide opening, no lid. Use the shape in `design-refs/jar-and-paper.html`
