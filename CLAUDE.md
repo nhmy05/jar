@@ -119,3 +119,22 @@ Live motion study: https://claude.ai/artifact/VaR1oG2YwNvX5Uz893DCXu
 Steps 1 to 6 (app, jar, add, pull, cloud save, sharing) and hosting are live. Remaining work, including speed fixes and portfolio polish, is in `NEXT-STEPS.md`.
 
 Show me each step working before moving on. Use git, with small commits.
+
+## Rules for working on this repo
+Take one story or step at a time, not the whole PRD.
+
+Always:
+- Work on its own branch per story or step.
+- Check the work against that story's acceptance criteria before saying it's done.
+- Tick off the step in NEXT-STEPS.md.
+
+Ask me first:
+- Database schema changes.
+- Adding a package or any new service, paid or free.
+- Changing the look, motion or wording away from the Look and Motion sections above.
+- Choosing a license or renaming the repo.
+
+Never:
+- Merge to main before I've checked it locally.
+- Commit secrets or .env files.
+- Build anything that's still a non-goal: filters or tags, a native iOS or Android app, meal plans, shopping lists, nutrition, recipe import, "cooked on" history, sharing to social media, or anything that needs a paid service.
