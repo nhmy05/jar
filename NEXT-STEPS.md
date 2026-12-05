@@ -159,6 +159,58 @@ Done when: I can see the numbers in a dashboard after a few test visits on the l
 
 ---
 
+## [ ] Step 10. Pick error: don't move the Pick a dish button
+
+Why: when a pick fails, the error bar appears under the buttons and pushes the layout, so Pick a dish jumps up. The bar also has no Try again, only ×. (Canvas: 1g and "1g → Option A".)
+
+What to do:
+- Show the pick error in the counter pill's spot under the jar ("13 dishes to choose from"), same size and place, so nothing else moves. Pale red pill, alert icon, "That note got away." and a small Try again button inside it.
+- Try again runs the pick again. A successful pick, or a few seconds of no action, brings the dish count back.
+- Leave the "jar won't load" error (`connectionError`) as it is for now.
+- Check it at 390 px wide and on desktop.
+
+Done when: the Pick a dish button stays in exactly the same place with and without the error (compare two screenshots), and Try again picks a dish.
+
+---
+
+## [ ] Step 11. Wider "added" toast, on one line
+
+Why: on phones the toast ("Grandma's congee is in the jar.") wraps to 3 lines in a narrow box and overlaps the bottom of the buttons. (Canvas: 2e and "2e → Wider toast, one line".)
+
+What to do:
+- On phones, make `.toast` almost full width (about 16 px from each edge), one line, with long dish names cut with "…".
+- Keep it below the buttons, never on top of them.
+- Same for the other toasts (saved, removed, jar deleted).
+
+Done when: adding a dish with a 30-character name shows a one-line toast at 390 px wide, clear of the buttons.
+
+---
+
+## [ ] Step 12. Hide Pick another when the jar has 1 dish
+
+Why: decided in the PRD. With one dish, Pick another just shows the same note again.
+
+What to do:
+- In the picked note, hide Pick another when the jar holds 1 dish. Put back stays, centred.
+- Show it again as soon as there are 2 or more.
+
+Done when: with 1 dish only Put back shows; after adding a second, both show.
+
+---
+
+## [ ] Step 13. Add https:// to recipe links typed without it
+
+Why: "recipe.com/padthai" is refused today with "Please use a recipe link starting with https://". People rarely type the https part.
+
+What to do:
+- If the link has no `http://` or `https://`, add `https://` in front before checking it, in the add/edit form and in `validateDishInput` on the server.
+- Still refuse things that aren't links after that (no dot in the address, spaces).
+- Show the fixed link in the field when saving, so people see what was saved.
+
+Done when: "recipe.com/padthai" saves as "https://recipe.com/padthai" and opens; "pad thai" is still refused with a friendly message.
+
+---
+
 ## Step E and later (see PLAN-LOGIN.md)
 
 Step E: each person gets their own jar, a My jars page ("Yours" and "Shared with you"), and draft jars without photos for guests. Plan it first and show me. Known issue: `getJarId()` in `src/lib/bowl.ts` treats the oldest jar as the home jar for everyone, so a signed-in non-owner still sees my jar there.
