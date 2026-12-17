@@ -28,12 +28,14 @@ DATABASE_URL="" npm run dev -- --port 3457
 
 To use Postgres, copy `.env.example` to `.env`, fill in `DATABASE_URL`, run `npm run db:push`, then start without the `DATABASE_URL=""` prefix. `db:push` changes whichever database that address points to.
 
+The live site uses Neon's main branch. Local `.env` and Vercel preview deployments use a separate `dev` branch, so testing never touches real data.
+
 To try the owner features, fill in the `AUTH_*` values (a Google OAuth client with the redirect address `http://localhost:3457/api/auth/callback/google`) and `OWNER_EMAIL`, then sign in with that email. The first sign-in with it claims the jar.
 
 Checks: `npm run typecheck`, `npm run lint`, `npm run build`.
 
 ## Deploy
-Every push to `main` deploys to Vercel. Vercel needs `DATABASE_URL`, `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `OWNER_EMAIL`.
+Every push to `main` deploys to Vercel. Each pull request gets a preview link. Vercel needs `DATABASE_URL` (Production: Neon main branch; Preview and Development: Neon `dev` branch), `AUTH_SECRET`, `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` and `OWNER_EMAIL`.
 
 The build uses webpack (`next build --webpack`) and the fonts are stored in `dinnerjar/public/fonts`, because the default build failed while fetching them from Google.
 

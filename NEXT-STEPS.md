@@ -25,7 +25,7 @@ Dropped (2026-12-05): the soft sound when a note lands (old step 3). Don't build
 
 Known problems:
 - `npm run lint` shows 1 old error: `dinner-jar.tsx` line 110 (state set inside an effect). Typecheck and build pass.
-- `dinnerjar/.env` has a database address that appears to be the live one (local dev showed the same dishes as the live site). Test with `DATABASE_URL=""`.
+- Fixed 2026-12-17: `dinnerjar/.env` and Vercel Preview now use the Neon `dev` branch, not the live database. Production alone uses the main branch.
 - The handwritten "sign in to start your own jar" note exists in code (`GuestStrip`) but is switched off until step E.
 - Google sign-in setup was in "testing" mode when last discussed: only listed accounts can sign in until it is published.
 
@@ -37,7 +37,8 @@ Leftover chores for me:
 - Do one step at a time. Show me it working before moving on.
 - Work in `dinnerjar/`. Small commits, on a branch per step (e.g. `step-2-spam-limit`).
 - Every push to `main` goes live on Vercel. Don't merge or push to `main` until I say so.
-- Test locally with `DATABASE_URL="" npm run dev -- --port 3457`.
+- Test locally with `npm run dev -- --port 3457` (uses the Neon `dev` branch from `.env`), or `DATABASE_URL=""` for a local file. Pull request preview links on Vercel also use `dev`.
+- A schema change (`npm run db:push`) goes to `dev` first. Ask me before it goes to the live database.
 - Run `npm run typecheck`, `npm run lint` and `npm run build` before saying a step is done.
 - Ask me before adding a new paid or outside service, or changing the Neon database shape.
 - Explain in plain words. I'm a PM, not an engineer.
