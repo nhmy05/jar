@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRef, useState, type FormEvent } from "react";
 import { Icon } from "@/components/icons";
-import { MAX_PHOTO_CHARS, isWebUrl } from "@/lib/dishes";
+import { BAD_LINK, MAX_PHOTO_CHARS, isRecipeLink, withScheme } from "@/lib/dishes";
 
 export type NewDish = { name: string; recipeUrl: string; photoUrl: string | null };
 
@@ -66,10 +66,13 @@ export function DishForm({ onSave, initial }: { onSave: (dish: NewDish) => Promi
     event.preventDefault();
     setError("");
     if (!name.trim()) { setError("A little name is all we need. What do you call this dish?"); return; }
-    if (recipeUrl.trim() && !isWebUrl(recipeUrl.trim())) { setError("Please use a recipe link starting with https:// or http://."); return; }
+    const link = withScheme(recipeUrl);
+    if (link && !isRecipeLink(link)) { setError(BAD_LINK); return; }
+    /* show the link as it will be saved */
+    if (link !== recipeUrl) setRecipeUrl(link);
     if (processing) return;
     setSaving(true);
-    try { await onSave({ name: name.trim(), recipeUrl: recipeUrl.trim(), photoUrl }); }
+    try { await onSave({ name: name.trim(), recipeUrl: link, photoUrl }); }
     catch (problem) { setError(problem instanceof Error ? problem.message : "Your note couldn’t be saved. Give it another try."); setSaving(false); }
   }
 
@@ -82,7 +85,7 @@ export function DishForm({ onSave, initial }: { onSave: (dish: NewDish) => Promi
       </div>
       <div className="field-group">
         <label htmlFor="recipe-link">Recipe link <span className="optional">optional</span></label>
-        <div className="input-with-icon"><Icon name="link" size={17} /><input id="recipe-link" type="url" placeholder="https://your-favorite-recipe.com" value={recipeUrl} onChange={(event) => setRecipeUrl(event.target.value)} disabled={saving} maxLength={2048} /></div>
+        <div className="input-with-icon"><Icon name="link" size={17} /><input id="recipe-link" type="url" inputMode="url" autoCapitalize="none" placeholder="your-favorite-recipe.com" value={recipeUrl} onChange={(event) => setRecipeUrl(event.target.value)} disabled={saving} maxLength={2048} /></div>
       </div>
       <div className="field-group">
         <label htmlFor="dish-photo">Photo <span className="optional">optional</span></label>

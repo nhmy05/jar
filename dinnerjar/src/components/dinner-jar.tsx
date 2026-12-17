@@ -118,6 +118,13 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
     return () => cancelAnimationFrame(id);
   }, []);
 
+  /* the pick error gives the counter its spot back after a few seconds */
+  useEffect(() => {
+    if (!actionError) return;
+    const timeout = setTimeout(() => setActionError(""), 6000);
+    return () => clearTimeout(timeout);
+  }, [actionError]);
+
   useEffect(() => {
     if (!toast) return;
     const timeout = setTimeout(() => setToast(""), 4200);
@@ -146,7 +153,12 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
     later(finish, MOTION_SAFETY_MS);
   }
 
-  useEffect(() => { if (modal !== "edit" && modal !== "collection") setEditing(null); }, [modal]);
+  /* leaving My dishes (or its edit form) forgets which note was being edited; done while rendering, not in an effect */
+  const [lastModal, setLastModal] = useState<Modal>(modal);
+  if (modal !== lastModal) {
+    setLastModal(modal);
+    if (modal !== "edit" && modal !== "collection") setEditing(null);
+  }
 
   function closeModal() {
     if (savingDish) return;
@@ -276,7 +288,7 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
       setPhase("idle");
       setOutOfJar(false);
       setArriving(false);
-      setActionError(error instanceof Error ? error.message : "That note got away. Please try again.");
+      setActionError("That note got away.");
       busy.current = false;
     }
   }
@@ -330,7 +342,9 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
         <div className="jar-stage">
           <JarView dishes={dishes} phase={phase} hideTop={outOfJar} motion={motion} onMotionDone={() => afterMotion.current?.()} onMotionMidway={() => midMotion.current?.()} onMotionReady={() => readyMotion.current?.()} />
         </div>
-        <div className="jar-count">{isEmpty ? "No dishes yet" : <><strong>{dishes.length}</strong> {dishes.length === 1 ? "dish" : "dishes"} to choose from</>}</div>
+        {actionError
+          ? <div className="jar-count pick-error" role="alert"><Icon name="alert" size={15} /><span>{actionError}</span><button className="pick-retry" onClick={() => void pickDish()} disabled={isBusy}>Try again</button></div>
+          : <div className="jar-count">{isEmpty ? "No dishes yet" : <><strong>{dishes.length}</strong> {dishes.length === 1 ? "dish" : "dishes"} to choose from</>}</div>}
       </section>
 
       <div className="jar-actions">
@@ -341,7 +355,6 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
         {(isFull || isEmpty) && <p className="action-caption">{isFull ? "The jar is full. Take a note out in My dishes to make room." : canEdit ? "The jar is empty. Add the first dish you’ve cooked." : "The jar is empty."}</p>}
       </div>
       {connectionError && <div className="connection-error" role="alert"><p>{connectionError}</p><button className="text-button" onClick={() => { setLoading(true); setReload((value) => value + 1); }}>Try again <Icon name="refresh" size={14} /></button></div>}
-      {actionError && <div className="connection-error" role="alert"><p>{actionError}</p><button className="icon-button" aria-label="Dismiss error" onClick={() => setActionError("")}><Icon name="close" size={16} /></button></div>}
     </main>
 
     <footer className="site-footer"><span>Made to answer the question: What’s for dinner?</span>
@@ -363,7 +376,8 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
       </div>
       <div className="picked-actions">
         <button className="button button-secondary" onClick={putBack}><Icon name="back" size={17} />Put back</button>
-        <button className="button button-primary" onClick={() => void pickDish()}><Icon name="shuffle" size={17} />Pick another</button>
+        {/* with one dish, Pick another would only bring the same note back */}
+        {dishes.length > 1 && <button className="button button-primary" onClick={() => void pickDish()}><Icon name="shuffle" size={17} />Pick another</button>}
       </div>
     </Dialog>}
     {modal === "share" && <Dialog key="share" labelId="share-title" onClose={closeModal} className="share-dialog"><ShareDialog jarKey={jarKey} jarId={jarId} /></Dialog>}
@@ -380,6 +394,6 @@ export function DinnerJar({ jarKey, jarId }: { jarKey?: string; jarId?: string }
       <div className="help-tip"><Icon name="heart" size={17} /><p>Your jar is saved online. Share the edit link and friends can add dishes too. Every dish stays until the jar’s owner takes it out.</p></div>
       <button className="button button-primary help-done" onClick={closeModal}>Got it</button>
     </Dialog>}
-    {toast && <div className="toast" role="status"><span className={`toast-check${toastTone === "removed" ? " removed" : ""}`}><Icon name={toastTone === "removed" ? "trash" : "check"} size={toastTone === "removed" ? 14 : 15} /></span>{toast}<button className="icon-button" onClick={() => setToast("")} aria-label="Dismiss notification"><Icon name="close" size={15} /></button></div>}
+    {toast && <div className="toast" role="status"><span className={`toast-check${toastTone === "removed" ? " removed" : ""}`}><Icon name={toastTone === "removed" ? "trash" : "check"} size={toastTone === "removed" ? 14 : 15} /></span><span className="toast-text">{toast}</span><button className="icon-button" onClick={() => setToast("")} aria-label="Dismiss notification"><Icon name="close" size={15} /></button></div>}
   </div>;
 }
