@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 
-export type IconName = "plus" | "close" | "book" | "shuffle" | "back" | "image" | "link" | "search" | "arrow" | "sparkle" | "heart" | "leaf" | "check" | "external" | "eye" | "edit" | "upload" | "refresh" | "trash";
+export type IconName = "plus" | "close" | "book" | "shuffle" | "back" | "image" | "link" | "search" | "arrow" | "sparkle" | "heart" | "leaf" | "check" | "external" | "eye" | "edit" | "upload" | "refresh" | "trash" | "alert";
 
 export function Icon({ name, size = 20, className = "", style }: { name: IconName; size?: number; className?: string; style?: CSSProperties }) {
   const paths: Record<IconName, React.ReactNode> = {
@@ -22,6 +22,7 @@ export function Icon({ name, size = 20, className = "", style }: { name: IconNam
     external: <><path d="M14 3h7v7M21 3 10 14M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5" /></>,
     upload: <><path d="M12 16V3M7 8l5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" /></>,
     refresh: <><path d="M20 7A9 9 0 1 0 21 14M20 3v5h-5" /></>,
+    alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.01" /></>,
     trash: <><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" /></>,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" className={className} style={style} aria-hidden="true">{paths[name]}</svg>;

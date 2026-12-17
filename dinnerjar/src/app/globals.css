@@ -130,6 +130,10 @@ svg { flex-shrink: 0; }
 .note-right > svg { position: absolute; left: -64px; top: -34px; color: #b5a26a; }
 .jar-count { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap; font-size: 13px; color: var(--ink-soft); padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,254,250,.85); }
 .jar-count strong { font-weight: 600; color: var(--ink); }
+/* a failed pick takes the counter's spot, so the buttons never move */
+.jar-count.pick-error { display: flex; align-items: center; gap: 7px; padding: 3px 4px 3px 11px; color: #9a3b2e; border-color: #efc4bb; background: #fdecea; animation: toast-fade .25s ease-out; }
+.pick-retry { font: inherit; font-size: 12px; font-weight: 600; color: #9a3b2e; background: #fff; border: 1px solid #efc4bb; border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+.pick-retry:disabled { opacity: .5; cursor: default; }
 
 .jar-actions { position: relative; padding-top: 16px; text-align: center; }
 .action-buttons { display: flex; align-items: center; justify-content: center; gap: 12px; }
@@ -268,6 +272,7 @@ svg { flex-shrink: 0; }
 .recipe-link:hover { color: var(--green-dark); }
 .picked-actions { display: flex; gap: 12px; justify-content: center; margin: 26px 6px 0; }
 .picked-actions .button { flex: 1; padding: 0 16px; }
+.picked-actions .button:only-child { flex: 0 1 220px; }
 @keyframes unfold-slip {
   0% { opacity: 0; transform: perspective(900px) scale(.4, .4); }
   20% { opacity: 1; transform: perspective(900px) scale(.5, .5); }
@@ -298,6 +303,8 @@ svg { flex-shrink: 0; }
 .toast-check { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: #e6eed9; color: var(--green); flex-shrink: 0; }
 .toast-check.removed { background: #efe8d4; color: #8a7a4c; }
 .toast .icon-button { width: 26px; height: 26px; flex-shrink: 0; }
+.toast-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@keyframes toast-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 
 /* ---------- responsive ---------- */
@@ -349,7 +356,8 @@ svg { flex-shrink: 0; }
   .collection-toolbar input { font-size: 16px; }
   .picked-dialog { padding: 24px 6px 8px; align-self: center; }
   .picked-caption h2 { font-size: 38px; }
-  .toast { bottom: 16px; font-size: 12px; }
+  /* phones: almost full width, one line, so it never stacks up over the buttons */
+  .toast { left: 16px; right: 16px; bottom: 16px; max-width: none; transform: none; font-size: 12px; animation-name: toast-fade; }
 }
 /* very narrow phones: make room so the title isn't cut off beside the plus */
 @media (max-width: 360px) {
