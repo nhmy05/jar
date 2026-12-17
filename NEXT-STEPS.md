@@ -24,7 +24,8 @@ Not built: My jars and draft jars (step E3), fewer repeat picks, tests.
 Dropped (2026-12-05): the soft sound when a note lands (old step 3). Don't build it.
 
 Known problems:
-- `npm run lint` shows 1 old error: `dinner-jar.tsx` line 110 (state set inside an effect). Typecheck and build pass.
+- Fixed 2026-12-17: the old lint error in `dinner-jar.tsx` (state set inside an effect). Lint, typecheck and build are clean.
+- Fixed 2026-12-17: opening a share link with an old sign-in (from another database) crashed the page. It now opens the jar.
 - `dinnerjar/.env` has a database address that appears to be the live one (local dev showed the same dishes as the live site). Test with `DATABASE_URL=""`.
 - The handwritten "sign in to start your own jar" note exists in code (`GuestStrip`) but is switched off until step E.
 - Google sign-in setup was in "testing" mode when last discussed: only listed accounts can sign in until it is published.
@@ -159,7 +160,7 @@ Done when: I can see the numbers in a dashboard after a few test visits on the l
 
 ---
 
-## [ ] Step 10. Pick error: don't move the Pick a dish button
+## [x] Step 10. Pick error: don't move the Pick a dish button
 
 Why: when a pick fails, the error bar appears under the buttons and pushes the layout, so Pick a dish jumps up. The bar also has no Try again, only ×. (Canvas: 1g and "1g → Option A".)
 
@@ -173,7 +174,7 @@ Done when: the Pick a dish button stays in exactly the same place with and witho
 
 ---
 
-## [ ] Step 11. Wider "added" toast, on one line
+## [x] Step 11. Wider "added" toast, on one line
 
 Why: on phones the toast ("Grandma's congee is in the jar.") wraps to 3 lines in a narrow box and overlaps the bottom of the buttons. (Canvas: 2e and "2e → Wider toast, one line".)
 
@@ -186,7 +187,7 @@ Done when: adding a dish with a 30-character name shows a one-line toast at 390 
 
 ---
 
-## [ ] Step 12. Hide Pick another when the jar has 1 dish
+## [x] Step 12. Hide Pick another when the jar has 1 dish
 
 Why: decided in the PRD. With one dish, Pick another just shows the same note again.
 
@@ -198,7 +199,7 @@ Done when: with 1 dish only Put back shows; after adding a second, both show.
 
 ---
 
-## [ ] Step 13. Add https:// to recipe links typed without it
+## [x] Step 13. Add https:// to recipe links typed without it
 
 Why: "recipe.com/padthai" is refused today with "Please use a recipe link starting with https://". People rarely type the https part.
 
