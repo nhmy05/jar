@@ -9,7 +9,7 @@ The app is in `dinnerjar/` and is live at https://magicjar.vercel.app. Keep iter
 
 Where this file says "prototype", it means an older version called interactive-recipe-bowl-app, which is no longer in this folder.
 
-Careful: `dinnerjar/.env` holds a database address that appears to be the live one. For local work, start with `DATABASE_URL=""` so test notes stay on this computer.
+Databases (since 2026-12-17): the live site uses Neon's main branch. `dinnerjar/.env` and Vercel preview links use a separate Neon branch called `dev`, a copy made for testing, so test notes never reach the live jar. `DATABASE_URL=""` still works for a quick test with a local file. Never point `.env` or Preview at the main branch.
 
 ## How it works
 - Add: write dish name, optional photo from gallery, optional link. Slip folds twice, drops in jar
