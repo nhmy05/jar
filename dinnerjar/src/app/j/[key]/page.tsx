@@ -14,6 +14,10 @@ export default async function SharedJarPage({ params }: { params: Promise<{ key:
   const access = await resolveAccess(key);
   if (!access) notFound();
   const uid = await currentUserId();
-  if (uid && access.role !== "owner") await (await getStore()).addMember(access.jarId, uid, access.role);
+  /* remembering the jar is a nice extra: an old sign-in (e.g. from another database) must not stop the jar opening */
+  if (uid && access.role !== "owner") {
+    try { await (await getStore()).addMember(access.jarId, uid, access.role); }
+    catch (error) { console.warn("Could not remember this jar for the signed-in person:", error); }
+  }
   return <DinnerJar jarKey={key} />;
 }
