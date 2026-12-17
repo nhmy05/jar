@@ -29,6 +29,24 @@ export function isWebUrl(value: string) {
   }
 }
 
+/**
+ * People rarely type "https://". Add it when a link has no scheme, so "recipe.com/padthai"
+ * becomes "https://recipe.com/padthai". Anything else with a scheme (mailto:, javascript:) is left as typed.
+ */
+export function withScheme(value: string) {
+  const link = value.trim();
+  if (!link || /^https?:\/\//i.test(link) || /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(link)) return link;
+  return `https://${link.replace(/^\/+/, "")}`;
+}
+
+/** A link we can open: http(s), a real-looking address (has a dot), no spaces. */
+export function isRecipeLink(value: string) {
+  if (/\s/.test(value) || !isWebUrl(value)) return false;
+  return new URL(value).hostname.includes(".");
+}
+
+export const BAD_LINK = "That doesn’t look like a link. Try one like recipe.com/pad-thai.";
+
 export const MAX_PHOTO_CHARS = 1_400_000;
 
 /** What the app sends back for a photo it already has: "leave it as it is". */
@@ -47,9 +65,9 @@ export function validateDishInput(input: unknown): {
   const body = input as Record<string, unknown>;
   const name = typeof body.name === "string" ? body.name.trim().replace(/\s+/g, " ") : "";
   if (!name || name.length > 48) throw new Error("Give your dish a name, up to 48 characters.");
-  const recipeUrl = typeof body.recipeUrl === "string" ? body.recipeUrl.trim() : "";
-  if (recipeUrl.length > 2048 || (recipeUrl && !isWebUrl(recipeUrl))) {
-    throw new Error("Please use a full recipe link starting with https:// or http://.");
+  const recipeUrl = typeof body.recipeUrl === "string" ? withScheme(body.recipeUrl) : "";
+  if (recipeUrl.length > 2048 || (recipeUrl && !isRecipeLink(recipeUrl))) {
+    throw new Error(BAD_LINK);
   }
   const sent = typeof body.photoUrl === "string" ? body.photoUrl : null;
   if (sent && KEEP_PHOTO.test(sent)) return { name, recipeUrl: recipeUrl || null, photoUrl: undefined };
